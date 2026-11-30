@@ -81,7 +81,8 @@ func TestSearchMatches(t *testing.T) {
 		{"en:capture>=1", []string{"adaptoid-logos"}},
 		{"en>=3", []string{"adaptoid-logos"}},
 		{"s:vm23", []string{"troll-brobnar"}},
-		{"s:cota is:reprint", []string{"dust-pixie-untamed", "troll-brobnar"}},
+		// Mothergun has an Elders printing in Martian Civil War.
+		{"s:cota is:reprint", []string{"dust-pixie-untamed", "mothergun-mars", "troll-brobnar"}},
 		{"s:vm23 is:reprint", []string{"troll-brobnar"}},
 		{"s:mm -is:reprint t:creature h:untamed", nil},
 		{"fl:smash", []string{"troll-brobnar"}},

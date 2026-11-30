@@ -588,6 +588,13 @@
         "rarity": "Common",
         "image": "callofthearchons/187.webp",
         "mv_ids": []
+      },
+      {
+        "set": "martiancivilwar",
+        "number": "050",
+        "rarity": "Common",
+        "house": "elders",
+        "mv_ids": []
       }
     ]
   },

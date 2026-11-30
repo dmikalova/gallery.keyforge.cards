@@ -119,3 +119,36 @@ func TestNoteSearch(t *testing.T) {
 		}
 	}
 }
+
+// TestMarsFactions checks that h:mars finds the Elders printings too, that
+// h:elders finds only them, and that the facet puts Elders under Mars.
+func TestMarsFactions(t *testing.T) {
+	e := engine(t)
+
+	for q, want := range map[string]bool{"h:mars": true, "h:elders": true, "h:logos": false} {
+		r, err := e.Search(q)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got := slices.ContainsFunc(r.Items, func(it Item) bool {
+			return it.Card.ID == "mothergun-mars"
+		}); got != want {
+			t.Errorf("%s finds Mothergun: %v, want %v", q, got, want)
+		}
+	}
+
+	r, err := e.Search("")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var order []string
+	for _, c := range r.Facets.Houses {
+		order = append(order, c.Value)
+	}
+
+	if i := slices.Index(order, "mars"); i < 0 || i+1 >= len(order) || order[i+1] != "elders" {
+		t.Errorf("house facet = %v, want elders right after mars", order)
+	}
+}

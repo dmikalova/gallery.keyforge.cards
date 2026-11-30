@@ -109,7 +109,9 @@ func (t *tally) printing(e *Engine, it Item) {
 	p := it.Printing
 	t.sets[it.Set.Code]++
 	t.rarities[p.Rarity]++
-	t.houses[PrintHouse(it.Card, p)]++
+	for _, h := range withParent(PrintHouse(it.Card, p)) {
+		t.houses[h]++
+	}
 
 	if p.Artist == "" {
 		t.artists[ArtistNone]++
@@ -188,8 +190,17 @@ func (e *Engine) count(items []Item, prints bool) Facets {
 	}
 
 	f := Facets{
+		// A faction (Elders) comes right after its house (Mars).
 		Houses: counts(t.houses, "h", e.labels.House, func(a, b string) int {
-			return cmp.Or(cmp.Compare(bucketRank(a), bucketRank(b)), cmp.Compare(a, b))
+			_, subA := HouseParents[a]
+			_, subB := HouseParents[b]
+
+			return cmp.Or(
+				cmp.Compare(bucketRank(a), bucketRank(b)),
+				cmp.Compare(parentOf(a), parentOf(b)),
+				compareBool(subA, subB),
+				cmp.Compare(a, b),
+			)
 		}),
 		// The four card types come first and Reference last, whatever its
 		// count.
@@ -415,8 +426,10 @@ func cardHouses(c *card.Card) []string {
 	var out []string
 
 	for i := range c.Printings {
-		if h := PrintHouse(c, &c.Printings[i]); !slices.Contains(out, h) {
-			out = append(out, h)
+		for _, h := range withParent(PrintHouse(c, &c.Printings[i])) {
+			if !slices.Contains(out, h) {
+				out = append(out, h)
+			}
 		}
 	}
 

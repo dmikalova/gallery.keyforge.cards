@@ -124,7 +124,7 @@ func (e *Engine) fields(cards []card.Card) []query.Field[*Entry] {
 			Name: "house", Alias: "h", Kind: query.KindEnum, Values: houses,
 			Strings: func(en *Entry) []string {
 				return each(en, func(p *card.Printing) []string {
-					return []string{PrintHouse(en.Card, p)}
+					return withParent(PrintHouse(en.Card, p))
 				})
 			},
 		},
@@ -377,4 +377,27 @@ func PrintHouse(c *card.Card, p *card.Printing) string {
 	}
 
 	return HouseOf(c)
+}
+
+// HouseParents maps a faction to its house: Elders and Ironyx Rebels are
+// Mars factions in Martian Civil War. h:mars finds their cards too, and
+// h:elders finds only the Elders cards.
+var HouseParents = map[string]string{"elders": "mars", "ironyxrebels": "mars"}
+
+// withParent returns the house, and its parent house if it has one.
+func withParent(h string) []string {
+	if p, ok := HouseParents[h]; ok {
+		return []string{h, p}
+	}
+
+	return []string{h}
+}
+
+// parentOf returns the parent house of a faction, or the house itself.
+func parentOf(h string) string {
+	if p, ok := HouseParents[h]; ok {
+		return p
+	}
+
+	return h
 }
