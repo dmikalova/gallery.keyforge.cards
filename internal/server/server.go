@@ -75,7 +75,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /health", s.health)
 	mux.HandleFunc("GET /robots.txt", web.RobotsHandler)
 
-	return securityHeaders(mux)
+	return limit(securityHeaders(mux))
 }
 
 func securityHeaders(next http.Handler) http.Handler {
