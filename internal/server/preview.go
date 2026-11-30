@@ -1,0 +1,136 @@
+package server
+
+import (
+	"math/rand/v2"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"github.com/dmikalova/keyforge-gallery/internal/catalog"
+	"github.com/dmikalova/keyforge-gallery/internal/search"
+	"github.com/dmikalova/keyforge-gallery/internal/web"
+)
+
+// collageCards is the number of cards in the collage of a link preview.
+const collageCards = 7
+
+// cachePreview lets the browsers and the chat apps keep a preview image: the
+// same URL always gives the same image.
+const cachePreview = "public, max-age=86400"
+
+// siteURL returns the scheme and the host of the site for absolute links in
+// the link preview tags.
+func siteURL(r *http.Request) string {
+	scheme := "https"
+	if r.TLS == nil &&
+		(strings.HasPrefix(r.Host, "localhost") || strings.HasPrefix(r.Host, "127.")) {
+		scheme = "http"
+	}
+
+	return scheme + "://" + r.Host
+}
+
+// collageParams returns the query of a collage URL: a new seed for each
+// page, so each share of the page gets its own collage, and the query of
+// the page, so the collage shows its results.
+func collageParams(q string, seed uint64) string {
+	v := url.Values{"seed": {strconv.FormatUint(seed%1_000_000, 10)}}
+	if q != "" {
+		v.Set("q", q)
+	}
+
+	return v.Encode()
+}
+
+// collage serves the link preview of the search page (GET /og.jpg): cards
+// of the query's results, or of all cards, picked by the seed.
+func (s *Server) collage(w http.ResponseWriter, r *http.Request) {
+	if s.og == nil {
+		http.NotFound(w, r)
+
+		return
+	}
+
+	seed, _ := strconv.ParseUint(r.URL.Query().Get("seed"), 10, 64)
+	q := queryOf(r)
+	e := s.src.Engine()
+
+	res, err := e.Search(q)
+	if err != nil || len(res.Items) == 0 {
+		res, err = e.Search("")
+	}
+
+	if err != nil {
+		http.Error(w, "no cards", http.StatusInternalServerError)
+
+		return
+	}
+
+	urls := pickImages(res.Items, seed, collageCards)
+	key := e.Version() + " " + strconv.FormatUint(seed, 10) + " " + canonical(e, q)
+
+	b, err := s.og.Collage(r.Context(), key, "KeyForge card gallery", urls)
+	if err != nil {
+		s.log.Warn("draw a collage", "error", err)
+		http.Error(w, "no image", http.StatusInternalServerError)
+
+		return
+	}
+
+	writeJPEG(w, b)
+}
+
+// pickImages returns the image URLs of n results picked by the seed, in a
+// stable order. Results without an image are skipped.
+func pickImages(items []search.Item, seed uint64, n int) []string {
+	r := rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15))
+
+	var out []string
+
+	for _, i := range r.Perm(len(items)) {
+		if u := catalog.ImageURL(items[i].Printing.Image); u != "" {
+			out = append(out, u)
+		}
+
+		if len(out) == n {
+			break
+		}
+	}
+
+	return out
+}
+
+// cardImage serves the link preview of a card page (GET /card/{id}/og.jpg):
+// the card image with its name, its house and type, and its text.
+func (s *Server) cardImage(w http.ResponseWriter, r *http.Request) {
+	e := s.src.Engine()
+
+	c := e.Card(r.PathValue("id"))
+	if c == nil || s.og == nil {
+		http.NotFound(w, r)
+
+		return
+	}
+
+	cv := s.markedCard(c, defaultPrint(c), "")
+	meta := web.CardMeta(cv, c)
+	head, body, _ := strings.Cut(meta.Description, "\n")
+
+	b, err := s.og.Card(r.Context(), e.Version()+" "+c.ID, web.Thumb(c), c.Title, head, body)
+	if err != nil {
+		s.log.Warn("draw a card preview", "error", err)
+		http.Error(w, "no image", http.StatusInternalServerError)
+
+		return
+	}
+
+	writeJPEG(w, b)
+}
+
+func writeJPEG(w http.ResponseWriter, b []byte) {
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Cache-Control", cachePreview)
+	w.Header().Set("Content-Length", strconv.Itoa(len(b)))
+	_, _ = w.Write(b)
+}

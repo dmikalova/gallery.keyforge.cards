@@ -1,0 +1,398 @@
+// Package og draws the link preview images (Open Graph) of the gallery: a
+// collage of cards for the search page, and one card with its text for a
+// card page. The images are 1200×630 JPEGs, the size that Discord, Slack,
+// and iMessage show large.
+package og
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"io"
+	"math"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/image/draw"
+	"golang.org/x/image/font"
+	"golang.org/x/image/font/gofont/gobold"
+	"golang.org/x/image/font/gofont/goregular"
+	"golang.org/x/image/font/opentype"
+	"golang.org/x/image/math/f64"
+	"golang.org/x/image/math/fixed"
+	"golang.org/x/image/webp"
+	"golang.org/x/sync/semaphore"
+)
+
+// The size of a preview image.
+const (
+	Width  = 1200
+	Height = 630
+)
+
+// The colors of the previews: the default theme of the site.
+var (
+	background = color.RGBA{0x1a, 0x0f, 0x20, 0xff}
+	glow       = color.RGBA{0x3d, 0x2b, 0x47, 0xff}
+	orange     = color.RGBA{0xf5, 0xa6, 0x23, 0xff}
+	text       = color.RGBA{0xef, 0xdc, 0xf5, 0xff}
+	muted      = color.RGBA{0xbc, 0xaf, 0xc6, 0xff}
+)
+
+// maxImage is the largest card image that the renderer reads.
+const maxImage = 4 << 20
+
+// Renderer draws the previews. It keeps the card images and the drawn
+// previews in small caches, and it fetches at most a few card images at a
+// time.
+type Renderer struct {
+	client *http.Client
+	fetch  *semaphore.Weighted
+	cards  *lru[image.Image]
+	drawn  *lru[[]byte]
+	faces  faces
+}
+
+type faces struct {
+	title, head, body font.Face
+}
+
+// New returns a Renderer.
+func New() (*Renderer, error) {
+	bold, err := opentype.Parse(gobold.TTF)
+	if err != nil {
+		return nil, err
+	}
+
+	regular, err := opentype.Parse(goregular.TTF)
+	if err != nil {
+		return nil, err
+	}
+
+	face := func(f *opentype.Font, size float64) (font.Face, error) {
+		return opentype.NewFace(
+			f,
+			&opentype.FaceOptions{Size: size, DPI: 72, Hinting: font.HintingFull},
+		)
+	}
+
+	var fs faces
+	if fs.title, err = face(bold, 58); err != nil {
+		return nil, err
+	}
+
+	if fs.head, err = face(bold, 46); err != nil {
+		return nil, err
+	}
+
+	if fs.body, err = face(regular, 30); err != nil {
+		return nil, err
+	}
+
+	return &Renderer{
+		client: &http.Client{Timeout: 8 * time.Second},
+		fetch:  semaphore.NewWeighted(4),
+		cards:  newLRU[image.Image](96),
+		drawn:  newLRU[[]byte](48),
+		faces:  fs,
+	}, nil
+}
+
+// Collage returns the JPEG of a collage of the card images, with the title
+// under them. key names the result in the cache: the same key gives the same
+// image.
+func (r *Renderer) Collage(ctx context.Context, key, title string, urls []string) ([]byte, error) {
+	if b, ok := r.drawn.get("collage " + key); ok {
+		return b, nil
+	}
+
+	imgs := r.load(ctx, urls)
+	dst := canvas()
+
+	// The cards lie in a fan: the middle card upright and on top, the outer
+	// cards turned and lower.
+	n := len(imgs)
+	cardH := 400.0
+	for _, i := range fanOrder(n) {
+		img := imgs[i]
+		if img == nil {
+			continue
+		}
+
+		t := 0.0
+		if n > 1 {
+			t = float64(i)/float64(n-1)*2 - 1
+		}
+
+		cx := Width/2 + t*470
+		cy := 300 + math.Abs(t)*55
+		drawCard(dst, img, cx, cy, cardH, t*14)
+	}
+
+	w := font.MeasureString(r.faces.title, title).Ceil()
+	shadowText(dst, r.faces.title, title, (Width-w)/2, Height-42, orange)
+
+	return r.store("collage "+key, dst)
+}
+
+// Card returns the JPEG of one card: the image at the left, and the name,
+// the house and type line, and the text at the right.
+func (r *Renderer) Card(ctx context.Context, key, url, title, head, body string) ([]byte, error) {
+	if b, ok := r.drawn.get("card " + key); ok {
+		return b, nil
+	}
+
+	dst := canvas()
+
+	if imgs := r.load(ctx, []string{url}); imgs[0] != nil {
+		img := imgs[0]
+		h := Height - 60
+		w := h * img.Bounds().Dx() / max(img.Bounds().Dy(), 1)
+		draw.CatmullRom.Scale(
+			dst,
+			image.Rect(40, 30, 40+w, 30+h),
+			img,
+			img.Bounds(),
+			draw.Over,
+			nil,
+		)
+	}
+
+	x, right := 520, Width-50
+	y := 100
+	for _, line := range wrap(r.faces.head, title, right-x) {
+		drawText(dst, r.faces.head, line, x, y, orange)
+		y += 54
+	}
+
+	if head != "" {
+		drawText(dst, r.faces.body, head, x, y, muted)
+		y += 56
+	}
+
+	for para := range strings.SplitSeq(body, "\n") {
+		for _, line := range wrap(r.faces.body, para, right-x) {
+			if y > Height-40 {
+				break
+			}
+
+			drawText(dst, r.faces.body, line, x, y, text)
+			y += 38
+		}
+
+		y += 10
+	}
+
+	return r.store("card "+key, dst)
+}
+
+func (r *Renderer) store(key string, img image.Image) ([]byte, error) {
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 82}); err != nil {
+		return nil, err
+	}
+
+	r.drawn.put(key, buf.Bytes())
+
+	return buf.Bytes(), nil
+}
+
+// load fetches and decodes the card images, a few at a time. An image that
+// fails to load is nil.
+func (r *Renderer) load(ctx context.Context, urls []string) []image.Image {
+	out := make([]image.Image, len(urls))
+
+	var wg sync.WaitGroup
+
+	for i, u := range urls {
+		if img, ok := r.cards.get(u); ok {
+			out[i] = img
+
+			continue
+		}
+
+		wg.Go(func() {
+			if err := r.fetch.Acquire(ctx, 1); err != nil {
+				return
+			}
+			defer r.fetch.Release(1)
+
+			img, err := r.get(ctx, u)
+			if err != nil {
+				return
+			}
+
+			r.cards.put(u, img)
+			out[i] = img
+		})
+	}
+
+	wg.Wait()
+
+	return out
+}
+
+var errStatus = errors.New("og: card image status")
+
+func (r *Renderer) get(ctx context.Context, u string) (image.Image, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := r.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%w %d: %s", errStatus, resp.StatusCode, u)
+	}
+
+	return webp.Decode(io.LimitReader(resp.Body, maxImage))
+}
+
+// canvas returns the background: the page color with a soft glow in the
+// middle.
+func canvas() *image.RGBA {
+	dst := image.NewRGBA(image.Rect(0, 0, Width, Height))
+
+	for y := range Height {
+		for x := range Width {
+			dx := (float64(x) - Width/2) / (Width / 2)
+			dy := (float64(y) - Height*0.45) / (Height * 0.8)
+			t := math.Max(0, 1-math.Sqrt(dx*dx+dy*dy))
+			dst.SetRGBA(x, y, mix(background, glow, t))
+		}
+	}
+
+	return dst
+}
+
+func mix(a, b color.RGBA, t float64) color.RGBA {
+	m := func(x, y uint8) uint8 { return uint8(float64(x) + (float64(y)-float64(x))*t) }
+
+	return color.RGBA{m(a.R, b.R), m(a.G, b.G), m(a.B, b.B), 0xff}
+}
+
+// drawCard draws a card image with its center at cx, cy, h pixels high,
+// turned by deg degrees.
+func drawCard(dst draw.Image, img image.Image, cx, cy, h, deg float64) {
+	b := img.Bounds()
+	s := h / float64(b.Dy())
+	a := deg * math.Pi / 180
+	sin, cos := math.Sin(a)*s, math.Cos(a)*s
+	w2, h2 := float64(b.Dx())/2, float64(b.Dy())/2
+	// The affine map from the source to the canvas: scale and turn about the
+	// center of the card, then move the center to cx, cy.
+	m := f64.Aff3{
+		cos, -sin, cx - cos*(w2+float64(b.Min.X)) + sin*(h2+float64(b.Min.Y)),
+		sin, cos, cy - sin*(w2+float64(b.Min.X)) - cos*(h2+float64(b.Min.Y)),
+	}
+	draw.CatmullRom.Transform(dst, m, img, b, draw.Over, nil)
+}
+
+// fanOrder returns the card indexes from the outside in, so the middle card
+// is drawn last, on top.
+func fanOrder(n int) []int {
+	out := make([]int, 0, n)
+	for lo, hi := 0, n-1; lo <= hi; lo, hi = lo+1, hi-1 {
+		out = append(out, lo)
+		if hi != lo {
+			out = append(out, hi)
+		}
+	}
+
+	return out
+}
+
+func drawText(dst draw.Image, f font.Face, s string, x, y int, c color.Color) {
+	d := font.Drawer{Dst: dst, Src: image.NewUniform(c), Face: f, Dot: fixed.P(x, y)}
+	d.DrawString(s)
+}
+
+func shadowText(dst draw.Image, f font.Face, s string, x, y int, c color.Color) {
+	drawText(dst, f, s, x+3, y+3, color.RGBA{0, 0, 0, 0xc0})
+	drawText(dst, f, s, x, y, c)
+}
+
+// wrap splits s into lines that fit in width pixels.
+func wrap(f font.Face, s string, width int) []string {
+	var (
+		out  []string
+		line string
+	)
+
+	for w := range strings.FieldsSeq(s) {
+		next := strings.TrimSpace(line + " " + w)
+		if line != "" && font.MeasureString(f, next).Ceil() > width {
+			out = append(out, line)
+			next = w
+		}
+
+		line = next
+	}
+
+	if line != "" {
+		out = append(out, line)
+	}
+
+	return out
+}
+
+// lru is a small cache that drops the least recently used entry.
+type lru[V any] struct {
+	mu    sync.Mutex
+	max   int
+	order []string
+	items map[string]V
+}
+
+func newLRU[V any](n int) *lru[V] {
+	return &lru[V]{max: n, items: map[string]V{}}
+}
+
+func (c *lru[V]) get(k string) (V, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	v, ok := c.items[k]
+	if ok {
+		c.touch(k)
+	}
+
+	return v, ok
+}
+
+func (c *lru[V]) put(k string, v V) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if _, ok := c.items[k]; !ok && len(c.order) >= c.max {
+		delete(c.items, c.order[0])
+		c.order = c.order[1:]
+	}
+
+	c.items[k] = v
+	c.touch(k)
+}
+
+func (c *lru[V]) touch(k string) {
+	for i, o := range c.order {
+		if o == k {
+			c.order = append(c.order[:i], c.order[i+1:]...)
+
+			break
+		}
+	}
+
+	c.order = append(c.order, k)
+}
