@@ -382,3 +382,21 @@ func TestManifestMakesAnInstallableApp(t *testing.T) {
 		t.Error("page has no manifest link")
 	}
 }
+
+func TestSortChipsBuildTheList(t *testing.T) {
+	body := get(t, handler(t), "/?q="+url.QueryEscape("sort:power,-rarity")).Body.String()
+
+	for _, want := range []string{
+		// Power is in the list: a click turns it around.
+		web.SearchURL("sort:-power,-rarity"),
+		// Rarity is turned: a click removes it.
+		web.SearchURL("sort:power"),
+		// Name is not in the list: a click adds it at the end.
+		web.SearchURL("sort:power,-rarity,name"),
+		`class="sort-place"`,
+	} {
+		if !strings.Contains(body, strings.ReplaceAll(want, "&", "&amp;")) {
+			t.Errorf("page has no %s", want)
+		}
+	}
+}

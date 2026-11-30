@@ -15,12 +15,13 @@ templ SearchPage(v PageView) {
 			} else {
 				<div id="zoom" class="zoom" hidden></div>
 			}
+			<div id="zoom-next" hidden></div>
 			<div id="acdata" data-json={ v.Complete } hidden></div>
 			<button
 				id="cardload"
 				type="button"
 				hidden
-				data-on:click="@get('/card?id=' + encodeURIComponent(el.dataset.id) + '&p=' + (el.dataset.p || 0))"
+				data-on:click="@get('/card?id=' + encodeURIComponent(el.dataset.id) + '&p=' + (el.dataset.p || 0) + window.kfsearch.swapParam())"
 			></button>
 		</main>
 	}
@@ -128,6 +129,7 @@ templ Tiles(tiles []Tile) {
 			class="tile"
 			data-i={ strconv.Itoa(t.Index) }
 			data-id={ t.ID }
+			data-p={ strconv.Itoa(t.Print) }
 			title={ t.Title + " (" + t.Caption + ")" }
 			data-on:click={ "@get('/card?id=" + QueryEscape(t.ID) + "&p=" + strconv.Itoa(t.Print) + "')" }
 		>
@@ -154,7 +156,21 @@ templ Sentinel(next string) {
 // card. A click on a set shows that printing's image and flavor text. A
 // click on a card name or a related card opens that card.
 templ Zoom(v CardView) {
-	<div id="zoom" class="zoom" role="dialog" aria-modal="true" aria-label={ v.Title } data-card={ v.ID }>
+	@zoomDialog(v, "zoom")
+}
+
+// ZoomNext is the card view that replaces an open card view: the next
+// result, a random card, or a related card. It loads hidden, and the script
+// swaps it in when its image is loaded, so the view does not flash.
+templ ZoomNext(v CardView) {
+	<div id="zoom-next" hidden>
+		@zoomDialog(v, "zoom-pending")
+	</div>
+}
+
+// zoomDialog is the card view with the element ID id.
+templ zoomDialog(v CardView, id string) {
+	<div id={ id } class="zoom" role="dialog" aria-modal="true" aria-label={ v.Title } data-card={ v.ID }>
 		<div class="zoom-card">
 			<figure class="zoom-image">
 				if v.Current().Image != "" {
@@ -445,9 +461,8 @@ templ allSetsIcon() {
 }
 
 // sortPanel is the sort panel at the top of the sidebar, like a facet: one
-// row for each sort key. A click on a row writes sort:key into the query,
-// and a click on the active row turns the order around. The icon of the
-// active row shows the order.
+// chip for each sort key. The chips build the sort list (SortLink). A chip
+// in the list shows its place and its order icon.
 templ sortPanel(rows []SortLink) {
 	<section class="facet sort-panel">
 		<h2>Sort</h2>
@@ -462,6 +477,9 @@ templ sortPanel(rows []SortLink) {
 						data-on:click__prevent={ action("sort", "value", s.Value) }
 					>
 						<span class="label">{ s.Label }</span>
+						if s.Place > 0 {
+							<span class="sort-place" aria-label={ "sort key " + itoa(s.Place) }>{ itoa(s.Place) }</span>
+						}
 						if s.Active {
 							<span class="sort-ico" data-mode={ s.Mode } aria-hidden="true"></span>
 						}

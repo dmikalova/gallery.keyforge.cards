@@ -115,6 +115,8 @@ func run(base, out string, w width) bool {
 	c.facetSort()
 	c.errorFloats()
 	c.sortPanel()
+	c.houseVariants()
+	c.iconSizes()
 
 	if !w.mobile {
 		c.headerOneLine()
@@ -761,6 +763,23 @@ func (c *checker) arrowSteps() {
 		c.zoomOpen() && ids == back+" "+next,
 		ids+" / "+back+" "+next,
 	)
+
+	// The swapped view still works: a filter click adds its term.
+	typeBtn := `#zoom .cv-filter[data-term^="type:"]`
+	c.jsClick(typeBtn)
+	c.expect("a filter in the swapped view works", strings.Contains(c.bar(), "type:"), c.bar())
+	c.jsClick(typeBtn)
+
+	// r swaps in a random card and never closes the view.
+	c.eval(
+		`(() => { window.__closed = 0; new MutationObserver(() => { const z = document.getElementById("zoom"); if (!z || z.hidden) window.__closed++ }).observe(document.querySelector("main"), { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] }); return "" })()`,
+	)
+	for range 3 {
+		c.must(chromedp.Run(c.ctx, chromedp.KeyEvent("r")))
+		c.wait(900 * time.Millisecond)
+	}
+	closed := c.eval(`String(window.__closed)`)
+	c.expect("r keeps the card view open", c.zoomOpen() && closed == "0", closed+" closes")
 	c.must(chromedp.Run(c.ctx, chromedp.KeyEvent("\x1b")))
 	c.wait(600 * time.Millisecond)
 	c.expect("one Esc closes the stepped card view", !c.zoomOpen(), c.eval(`location.search`))
@@ -843,12 +862,12 @@ func (c *checker) headerOneLine() {
 	c.must(chromedp.Run(c.ctx, emulation.SetDeviceMetricsOverride(c.w.w, c.w.h, 2, c.w.mobile)))
 }
 
-// sortPanel checks the sort panel: a key writes sort:key, a second click
-// turns it around, and Default removes the sort.
+// sortPanel checks the sort chips: a chip adds its key, a second click
+// turns it around, a third click removes it, and Default removes the sort.
 func (c *checker) sortPanel() {
 	c.search("")
 	chip := func(label string) string {
-		return `[...document.querySelectorAll('.sort-panel a')].find(a => a.innerText.trim() === '` + label + `')`
+		return `[...document.querySelectorAll('.sort-panel a')].find(a => a.querySelector('.label').innerText.trim() === '` + label + `')`
 	}
 	click := func(label string) {
 		c.eval(`(() => { ` + chip(label) + `.click(); return '' })()`)
@@ -858,12 +877,50 @@ func (c *checker) sortPanel() {
 	first := c.bar()
 	click("Power")
 	second := c.bar()
-	mode := c.eval(`document.querySelector('.sort-panel a.active .sort-ico')?.dataset.mode || ''`)
-	click("Default")
+	mode := c.eval(`document.querySelector(".sort-panel a.active .sort-ico")?.dataset.mode || ""`)
+	click("Rarity")
 	third := c.bar()
-	c.expect(
-		"the sort panel writes and turns the sort",
-		first == "sort:power" && second == "sort:-power" && mode == "rcount" && third == "",
-		first+" / "+second+" "+mode+" / "+third,
+	place := c.eval(
+		`[...document.querySelectorAll(".sort-panel a")].filter(a => a.querySelector(".sort-place")).map(a => a.querySelector(".label").innerText + a.querySelector(".sort-place").innerText).sort().join(",")`,
 	)
+	click("Power")
+	fourth := c.bar()
+	click("Default")
+	fifth := c.bar()
+	got := strings.Join([]string{first, second, mode, third, place, fourth, fifth}, " / ")
+	c.expect(
+		"the sort chips add, turn, and remove keys",
+		got == "sort:power / sort:-power / rcount / sort:-power,rarity / Power1,Rarity2 / sort:rarity / ",
+		got,
+	)
+}
+
+// houseVariants checks the house buttons of a set row: Dark Æmber Vault has
+// a printing in Dis and in Logos of one Mass Mutation number. The buttons
+// sit side by side, and a click shows that house's image.
+func (c *checker) houseVariants() {
+	c.open("/?card=dark-aember-vault")
+	got := c.eval(
+		`(() => { const vs = [...document.querySelectorAll('#zoom .printing.variant')]; if (vs.length < 2) return 'variants: ' + vs.length; const a = vs[0].getBoundingClientRect(), b = vs[1].getBoundingClientRect(); const row = Math.abs(a.top - b.top) < 2 && b.left > a.left ? 'row' : 'stacked'; const square = Math.abs(a.width - a.height) < 1 ? 'square' : 'not square ' + a.width + 'x' + a.height; return row + ' ' + square })()`,
+	)
+	c.expect("the house buttons sit side by side as squares", got == "row square", got)
+
+	c.jsClick(`#zoom .printing.variant:not(.active)`)
+	got = c.eval(
+		`(() => { const v = document.querySelector('#zoom .printing.variant.active'); const img = document.getElementById('zoom-img')?.getAttribute('src') || ''; const row = document.querySelector('#zoom .set-row.active'); return (v && img === v.dataset.img ? 'image' : 'no image ' + img) + ' ' + (row ? 'row' : 'no row') })()`,
+	)
+	c.expect("a house button shows its image and marks its row", got == "image row", got)
+	c.shot("house-variants")
+}
+
+// iconSizes checks that no icon in the card view is larger than 32px: a
+// house icon in the all-sets captions once had the size of its image.
+func (c *checker) iconSizes() {
+	c.open("/?card=dark-aember-vault")
+	c.jsClick(`#zoom .all-sets-toggle`)
+	got := c.eval(
+		`(() => { const big = [...document.querySelectorAll('#zoom .ico')].filter(i => { const r = i.getBoundingClientRect(); return r.width > 32 || r.height > 32 }); return big.length ? big.length + ' big, first ' + Math.round(big[0].getBoundingClientRect().width) + 'px ' + (big[0].getAttribute('src') || '') : 'ok' })()`,
+	)
+	c.expect("no card view icon is larger than 32px", got == "ok", got)
+	c.shot("all-sets-houses")
 }

@@ -278,7 +278,7 @@ func TestSortNumbersMostFirst(t *testing.T) {
 	}
 }
 
-func TestSetSortAndFirstSort(t *testing.T) {
+func TestSetSortAndSortList(t *testing.T) {
 	e := engine(t)
 
 	q := e.SetSort("h:dis sort:name", "-power")
@@ -286,11 +286,39 @@ func TestSetSortAndFirstSort(t *testing.T) {
 		t.Errorf("SetSort = %q", q)
 	}
 
-	if k, turned, ok := e.FirstSort(q); k != "power" || !turned || !ok {
-		t.Errorf("FirstSort(%q) = %s %v %v", q, k, turned, ok)
+	if l := e.SortList(q); len(l) != 1 || l[0].Name != "power" || !l[0].Turned {
+		t.Errorf("SortList(%q) = %v", q, l)
 	}
 
 	if q := e.SetSort("h:dis sort:name", ""); q != "house:dis" {
 		t.Errorf("SetSort to the default = %q", q)
+	}
+}
+
+func TestRepeatedDirectivesMerge(t *testing.T) {
+	e := engine(t)
+
+	for in, want := range map[string]string{
+		"sort:power sort:rarity":              "sort:power,rarity",
+		"sort:power,name sort:-power":         "sort:-power,name",
+		"order:desc order:asc sort:name":      "order:asc sort:name",
+		"h:dis sort:set unique:prints sort:x": "",
+	} {
+		terms, err := e.Terms(in)
+		if want == "" {
+			if err == nil {
+				t.Errorf("Terms(%q) = %v, want an error", in, terms)
+			}
+
+			continue
+		}
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got := strings.Join(terms, " "); got != want {
+			t.Errorf("Terms(%q) = %q, want %q", in, got, want)
+		}
 	}
 }

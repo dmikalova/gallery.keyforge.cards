@@ -987,62 +987,6 @@ func facetSort(field string) string {
 	return "count"
 }
 
-// SortLink is one row of the sort panel. A click on a row sorts by its
-// key; a click on the row of the current key turns the order around.
-type SortLink struct {
-	Label string
-	// Value is the sort value that a click writes: "power", "-power", or
-	// empty for the default order.
-	Value string
-	// URL is the page of the query with that sort.
-	URL string
-	// Active marks the current first sort key, or "Default" without one.
-	Active bool
-	// Mode names the order icon of the active row: "alpha", "ralpha",
-	// "count", "rcount", or "natural" for the default order.
-	Mode string
-}
-
-// sortLabels are the names of the sort keys in the sort panel.
-var sortLabels = map[string]string{
-	"name": "Name", "house": "House", "set": "Set", "type": "Type", "rarity": "Rarity",
-	"power": "Power", "armor": "Armor", "aember": "Æmber", "enhance": "Enhance",
-	"artist": "Artist",
-}
-
-// NewSortLinks makes the rows of the sort panel for the query: Default,
-// then each key of search.SortKeys.
-func NewSortLinks(e *search.Engine, q string) []SortLink {
-	// With sort:random no row is active.
-	key, turned, ok := e.FirstSort(q)
-
-	out := []SortLink{{
-		Label: "Default", URL: SearchURL(e.SetSort(q, "")), Active: !ok,
-		Mode: "natural",
-	}}
-
-	for _, k := range search.SortKeys {
-		l := SortLink{Label: sortLabels[k], Value: k}
-
-		if ok && k == key {
-			l.Active = true
-			if !turned {
-				l.Value = "-" + k
-			}
-
-			l.Mode = map[[2]bool]string{
-				{true, false}: "count", {true, true}: "rcount",
-				{false, false}: "alpha", {false, true}: "ralpha",
-			}[[2]bool{search.IsNumberKey(k), turned}]
-		}
-
-		l.URL = SearchURL(e.SetSort(q, l.Value))
-		out = append(out, l)
-	}
-
-	return out
-}
-
 // SetRow is one row of the set list of the card view.
 type SetRow struct {
 	// Main is the printing that the row shows: the shown printing if it is
@@ -1078,6 +1022,84 @@ func setRows(prints []PrintView, shown int) []SetRow {
 		}
 
 		out = append(out, SetRow{Main: p, Active: p.Index == shown})
+	}
+
+	return out
+}
+
+// SortLink is one chip of the sort panel. The chips build the sort list: a
+// click on a chip that is not in the list adds its key at the end, a click
+// on a key in the list turns it around, and a second click removes it.
+type SortLink struct {
+	Label string
+	// Value is the sort value that a click writes, for example
+	// "power,-rarity", or empty for the default order.
+	Value string
+	// URL is the page of the query with that sort.
+	URL string
+	// Active marks a key in the sort list, or "Default" without a sort.
+	Active bool
+	// Place is the place of the key in the sort list, from 1, or 0.
+	Place int
+	// Mode names the order icon of an active chip: "alpha", "ralpha",
+	// "count", "rcount", or "natural" for the default order.
+	Mode string
+}
+
+// sortLabels are the names of the sort keys in the sort panel.
+var sortLabels = map[string]string{
+	"name": "Name", "house": "House", "set": "Set", "type": "Type", "rarity": "Rarity",
+	"power": "Power", "armor": "Armor", "aember": "Æmber", "enhance": "Enhance",
+	"artist": "Artist",
+}
+
+// NewSortLinks makes the chips of the sort panel for the query: Default,
+// then each key of search.SortKeys.
+func NewSortLinks(e *search.Engine, q string) []SortLink {
+	list := e.SortList(q)
+	if len(list) == 1 && list[0].Name == search.SortRandom {
+		// sort:random is not a list: a key replaces it, and no chip is on.
+		list = []search.SortKey{}
+	}
+
+	out := []SortLink{{
+		Label: "Default", URL: SearchURL(e.SetSort(q, "")),
+		Active: len(e.SortList(q)) == 0, Mode: "natural",
+	}}
+
+	for _, k := range search.SortKeys {
+		l := SortLink{Label: sortLabels[k]}
+		next := slices.Clone(list)
+
+		switch i := slices.IndexFunc(list, func(s search.SortKey) bool { return s.Name == k }); {
+		case i < 0:
+			next = append(next, search.SortKey{Name: k})
+		case !list[i].Turned:
+			next[i].Turned = true
+			l.Active, l.Place = true, i+1
+		default:
+			next = slices.Delete(next, i, i+1)
+			l.Active, l.Place = true, i+1
+		}
+
+		if l.Active {
+			l.Mode = map[[2]bool]string{
+				{true, false}: "count", {true, true}: "rcount",
+				{false, false}: "alpha", {false, true}: "ralpha",
+			}[[2]bool{search.IsNumberKey(k), list[l.Place-1].Turned}]
+		}
+
+		parts := make([]string, len(next))
+		for j, s := range next {
+			parts[j] = s.Name
+			if s.Turned {
+				parts[j] = "-" + s.Name
+			}
+		}
+
+		l.Value = strings.Join(parts, ",")
+		l.URL = SearchURL(e.SetSort(q, l.Value))
+		out = append(out, l)
 	}
 
 	return out

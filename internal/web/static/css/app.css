@@ -206,8 +206,8 @@ code {
   gap: 0.5rem;
 }
 
-/* The buttons of the header. On a wide screen they sit in one row, and
-   only the Random button shows its word. The menu button is for phones. */
+/* The buttons of the header: round icons in one row. Their words show only
+   in the menu. */
 .menu-items {
   display: flex;
   align-items: center;
@@ -215,30 +215,8 @@ code {
 }
 
 .actions .menu-toggle,
-.menu-items .round .label,
-.random .random-icon {
+.menu-items .round .label {
   display: none;
-}
-
-.random {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-/* A narrow header shows the Random button as an icon. */
-@media (max-width: 1000px) {
-  .random .random-icon {
-    display: block;
-  }
-
-  .random .label {
-    display: none;
-  }
-
-  .random {
-    padding: 0.4rem 0.55rem;
-  }
 }
 
 /* Below 860px the header buttons do not fit on the line of the search bar.
@@ -290,13 +268,8 @@ code {
   }
 
   .menu-items .label,
-  .menu-items .round .label,
-  .menu-items .random .label {
+  .menu-items .round .label {
     display: inline;
-  }
-
-  .menu-items .random .random-icon {
-    display: block;
   }
 
   .menu-items .help .mark {
@@ -1168,7 +1141,9 @@ html:has(.syntax-modal:not([hidden])) {
   margin: 0;
 }
 
-.all-sets-print img {
+/* The printing image only: the house and set icons in the caption keep
+   their icon size. */
+.all-sets-print > img {
   width: 100%;
   height: auto;
   border-radius: 4.5% / 3.2%;
@@ -1353,10 +1328,10 @@ mark.diff {
   }
 }
 
-/* The theme picker is a round button with a palette, on a desk and in the
-   phone menu. The list of themes lies over the button without a look of
-   its own, so a click on the button opens the list. theme.js fills the
-   list, so the picker hides while the list is empty. */
+/* The theme picker is a round palette button on a desk, and a row with the
+   palette and the word Theme in the menu. The list of themes lies over the
+   button without a look of its own, so a click opens the list. theme.js
+   fills the list, so the picker hides while the list is empty. */
 .theme-picker {
   position: relative;
   color: var(--on-surface);
@@ -1393,19 +1368,6 @@ select:focus {
   outline-offset: 2px;
 }
 
-/* In the menu the theme picker stays a round button, without a label. */
-@media (max-width: 860px) {
-  .menu-items .theme-picker.round {
-    display: inline-grid;
-    width: 2.2rem;
-    height: 2.2rem;
-    margin: 0.2rem 0.7rem;
-    padding: 0;
-    border: 1px solid var(--muted);
-    border-radius: 50%;
-  }
-}
-
 /* The sort panel: the keys as a row of small chips, so it stays short.
    The active key has the order icon. */
 .sort-panel ul.bars {
@@ -1440,34 +1402,55 @@ select:focus {
 }
 
 /* The house buttons of a set row whose card has a printing in each house
-   (Dark Æmber Vault). They wrap under the set name on a narrow screen. */
-.printings li:has(.variant) {
+   (Dark Æmber Vault, It’s Coming…). They sit side by side on one line
+   under the set name, and the filter stays at the right of the set name.
+   Each button is a square around its icon. */
+.printings li {
   flex-wrap: wrap;
 }
 
-.printing.variant {
-  flex: none;
-  justify-content: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  padding: 0;
-  border-radius: 50%;
+.variants {
+  order: 3;
+  flex: 0 0 100%;
+  width: 100%;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0.2rem;
+  padding-left: 2.4rem;
 }
 
-.printing.variant .ico {
+.printings .printing.variant {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  min-width: 1.9rem;
+  height: 1.9rem;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 0.4rem;
+}
+
+.printings .printing.variant .ico {
   margin: 0;
 }
 
-.printing.variant.active {
+.printings .printing.variant.active {
   background: var(--card);
 }
 
-/* The house buttons sit on their own line under the set name. */
-.variants {
-  order: 3;
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem;
-  padding-left: 2.4rem;
+/* The place of a key in the sort list. */
+.sort-place {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.2rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
 }

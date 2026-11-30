@@ -68,14 +68,14 @@ templ page(title, description string, v PageView, live bool) {
 					</button>
 					<div id="menu-items" class="menu-items">
 						if live {
-							<button type="button" id="random" class="button random" title="Random card from the results (r)" aria-label="Random card" data-on:click="@get('/card?random=1')">
+							<button type="button" id="random" class="button round icon random" title="Random card from the results (r)" aria-label="Random card" data-on:click="@get('/card?random=1' + window.kfsearch.swapParam())">
 								@randomIcon()
-								<span class="label">Random</span>
+								<span class="label">Random card</span>
 							</button>
 						} else {
-							<a id="random" class="button random" rel="nofollow" href="/random" title="Random card (r)" aria-label="Random card">
+							<a id="random" class="button round icon random" rel="nofollow" href="/random" title="Random card (r)" aria-label="Random card">
 								@randomIcon()
-								<span class="label">Random</span>
+								<span class="label">Random card</span>
 							</a>
 						}
 						@DownloadLink(v.Query)
@@ -93,6 +93,7 @@ templ page(title, description string, v PageView, live bool) {
 						</a>
 						<label class="button round icon theme-picker" title="Theme">
 							@paletteIcon()
+							<span class="label">Theme</span>
 							<select data-theme-picker aria-label="Theme"></select>
 						</label>
 					</div>

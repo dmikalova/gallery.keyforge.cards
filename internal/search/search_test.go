@@ -57,7 +57,7 @@ func TestSearchMatches(t *testing.T) {
 		{"is:reference", []string{"expect-the-unexpected"}},
 		{"is:skybeast", []string{"cloudrunner"}},
 		{"is:anomaly", []string{"ghostform"}},
-		{"is:houseless", []string{"cloudrunner", "ghostform"}},
+		{"is:houseless", []string{"cloudrunner", "dark-aember-vault", "ghostform"}},
 		{"h:none", []string{"cloudrunner", "expect-the-unexpected", "ghostform"}},
 		{"s:cota s:vm23", []string{"troll-brobnar"}},
 		{"s:cota s:mm", []string{"dust-pixie-untamed"}},
@@ -67,7 +67,11 @@ func TestSearchMatches(t *testing.T) {
 		{"s:vm23 or s:mm s:cota", []string{"troll-brobnar", "dust-pixie-untamed"}},
 		{"first:cota s:vm23", []string{"troll-brobnar"}},
 		{"first:vm23", nil},
-		{"h:mars,dis t:action,artifact", []string{"gateway-to-dis-dis", "mothergun-mars"}},
+		// Dark Æmber Vault has a printing in Dis.
+		{
+			"h:mars,dis t:action,artifact",
+			[]string{"dark-aember-vault", "gateway-to-dis-dis", "mothergun-mars"},
+		},
 		{"is:eviltwin,gigantic", []string{"krump-brobnar-evil-twin", "ultra-gravitron-logos"}},
 		{"n:mmc", nil},
 		{"n:mimic", []string{"mimic-gel-logos"}},
@@ -84,7 +88,7 @@ func TestSearchMatches(t *testing.T) {
 		{"#S03", []string{"cloudrunner"}},
 		{
 			"(h:dis or h:mars) t:action or t:artifact",
-			[]string{"gateway-to-dis-dis", "mothergun-mars"},
+			[]string{"dark-aember-vault", "gateway-to-dis-dis", "mothergun-mars"},
 		},
 		{"tr:giant ar>=1", nil},
 		{"r:token", []string{"berserker-brobnar"}},
@@ -151,11 +155,14 @@ func TestDefaultSortPutsReferenceAndHouselessLast(t *testing.T) {
 		t.Errorf("first = %s, want 1-2-punch-brobnar", first)
 	}
 
-	tail := got[len(got)-3:]
+	tail := got[len(got)-4:]
 	slices.Sort(tail)
 
-	if !slices.Equal(tail, []string{"cloudrunner", "expect-the-unexpected", "ghostform"}) {
-		t.Errorf("last three = %v", tail)
+	if !slices.Equal(
+		tail,
+		[]string{"cloudrunner", "dark-aember-vault", "expect-the-unexpected", "ghostform"},
+	) {
+		t.Errorf("last four = %v", tail)
 	}
 }
 

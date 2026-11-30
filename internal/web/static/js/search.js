@@ -196,7 +196,7 @@
     t.scrollIntoView({ block: "nearest" });
     stepping = true;
     opener = t;
-    t.click();
+    openCard(t.dataset.id, t.dataset.p);
     return true;
   };
 
@@ -232,7 +232,37 @@
 
   // ---- The live search calls these from the server's scripts --------
 
+  // swapping is set while a new card view loads hidden (swapIn).
+  let swapping = 0;
+
   window.kfsearch = {
+    // swapParam asks the server for a hidden card view when the card view
+    // is open, so swapIn can show it without a close and an open.
+    swapParam() {
+      const z = zoom();
+      return z && !z.hidden ? "&swap=1" : "";
+    },
+    // swapIn shows the card view that loaded hidden (#zoom-pending) in place
+    // of the open one, after its image is loaded. A newer swap wins.
+    async swapIn(id) {
+      const n = ++swapping;
+      const next = $("zoom-pending");
+      if (!next) return;
+      const img = next.querySelector("img");
+      if (img && !img.complete) {
+        await new Promise((done) => {
+          img.addEventListener("load", done, { once: true });
+          img.addEventListener("error", done, { once: true });
+          setTimeout(done, 2500);
+        });
+      }
+      if (n !== swapping || !document.contains(next)) return;
+      const z = zoom();
+      next.id = "zoom";
+      if (z) z.replaceWith(next);
+      else document.querySelector("main")?.append(next);
+      this.opened(id);
+    },
     opened(id) {
       const z = zoom();
       if (!z) return;
@@ -540,6 +570,9 @@
     j: () => move(0, 1),
     r: () => {
       opener = null;
+      // A random card in the open view replaces its history entry, as a
+      // step through the results does.
+      stepping = !zoom()?.hidden;
       $("random")?.click();
     },
     "?": () => openSyntax(),
@@ -619,7 +652,8 @@
       stepCard(e.key === "ArrowRight" ? 1 : -1);
       return;
     }
-    if (z && !z.hidden && e.key !== "?") {
+    // r opens a random card in the open view; the other keys close it.
+    if (z && !z.hidden && e.key !== "?" && e.key !== "r") {
       closeZoom();
     }
     const f = keys[e.key];

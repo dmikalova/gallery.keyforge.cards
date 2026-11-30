@@ -708,7 +708,12 @@
     "folded": "troll",
     "house": "brobnar",
     "type": "creature",
-    "notes": [{ "kind": "special", "text": "Always with a Giant" }],
+    "notes": [
+      {
+        "kind": "special",
+        "text": "Always with a Giant"
+      }
+    ],
     "traits": [
       "giant"
     ],
@@ -753,6 +758,38 @@
         "number": "125",
         "rarity": "Rare",
         "image": "massmutation/125.webp",
+        "mv_ids": []
+      }
+    ]
+  },
+  {
+    "id": "dark-aember-vault",
+    "title": "Dark Æmber Vault",
+    "folded": "dark aember vault",
+    "type": "artifact",
+    "traits": [
+      "location"
+    ],
+    "text": "After you play a Mutant creature, draw a card.",
+    "group": "houseless",
+    "flags": [
+      "houseless"
+    ],
+    "printings": [
+      {
+        "set": "massmutation",
+        "number": "001",
+        "rarity": "Special",
+        "house": "dis",
+        "image": "massmutation/001-dark-aember-vault-dis.webp",
+        "mv_ids": []
+      },
+      {
+        "set": "massmutation",
+        "number": "001",
+        "rarity": "Special",
+        "house": "logos",
+        "image": "massmutation/001-dark-aember-vault-logos.webp",
         "mv_ids": []
       }
     ]

@@ -129,9 +129,12 @@ func (s *Server) live(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// The URL and the title hold the canonical query, with repeated
+	// directives merged, also while the bar keeps the typed text.
+	canon := canonical(e, q)
 	update, _ := json.Marshal(map[string]any{
-		"url":   web.SearchURL(q),
-		"title": web.PageTitle(q),
+		"url":   web.SearchURL(canon),
+		"title": web.PageTitle(canon),
 	})
 	send("the URL", sse.ExecuteScript("window.kfsearch && kfsearch.update("+string(update)+")"))
 }
@@ -192,15 +195,22 @@ func (s *Server) cardView(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// With the card view open (swap=1), the new view loads hidden, and the
+	// script swaps it in when its image is loaded.
+	view, script := web.Zoom, "opened"
+	if r.URL.Query().Get("swap") != "" {
+		view, script = web.ZoomNext, "swapIn"
+	}
+
 	sse := datastar.NewSSE(w, r)
-	if err := sse.PatchElementTempl(web.Zoom(s.markedCard(c, shown, sig.Q))); err != nil {
+	if err := sse.PatchElementTempl(view(s.markedCard(c, shown, sig.Q))); err != nil {
 		s.log.Warn("send the card", "error", err)
 
 		return
 	}
 
 	if err := sse.ExecuteScript(
-		"window.kfsearch && kfsearch.opened(" + jsString(c.ID) + ")",
+		"window.kfsearch && kfsearch." + script + "(" + jsString(c.ID) + ")",
 	); err != nil {
 		s.log.Warn("send the card script", "error", err)
 	}

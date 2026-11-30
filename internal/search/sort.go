@@ -43,26 +43,69 @@ func sortList(v string) []sortKey {
 	return out
 }
 
-// normalizeSort checks the sort directives of the query and writes each one
-// in canonical form: "Set, -POWER,name" becomes "set,-power,name".
+// normalizeSort checks the sort directives of the query and merges them
+// into one, in canonical form: "sort:Set,-POWER sort:name" becomes
+// "sort:set,-power,name". A key that comes again keeps its first place and
+// takes the last direction. Another directive that comes again keeps only
+// its last value, which is the one that counts.
 func normalizeSort(q *query.Query) error {
-	for i, d := range q.Directives {
+	var (
+		keys []sortKey
+		out  []query.Directive
+	)
+
+	for _, d := range q.Directives {
 		if d.Name != DirSort {
+			out = slices.DeleteFunc(out, func(o query.Directive) bool { return o.Name == d.Name })
+			out = append(out, d)
+
 			continue
 		}
 
-		keys, err := parseSort(d)
+		more, err := parseSort(d)
 		if err != nil {
 			return err
 		}
 
-		parts := make([]string, len(keys))
-		for j, k := range keys {
-			parts[j] = k.String()
+		if !slices.ContainsFunc(out, func(o query.Directive) bool { return o.Name == DirSort }) {
+			out = append(out, d)
 		}
 
-		q.Directives[i].Value = strings.Join(parts, ",")
+		for _, k := range more {
+			if i := slices.IndexFunc(
+				keys,
+				func(x sortKey) bool { return x.name == k.name },
+			); i >= 0 {
+				keys[i].desc = k.desc
+			} else {
+				keys = append(keys, k)
+			}
+		}
 	}
+
+	if slices.ContainsFunc(keys, func(k sortKey) bool { return k.name == SortRandom }) &&
+		len(keys) > 1 {
+		i := slices.IndexFunc(out, func(o query.Directive) bool { return o.Name == DirSort })
+
+		return &query.Error{
+			Pos:     out[i].Pos,
+			Msg:     "sort:random cannot be in a list or descending",
+			Suggest: SortRandom,
+		}
+	}
+
+	for i := range out {
+		if out[i].Name == DirSort {
+			parts := make([]string, len(keys))
+			for j, k := range keys {
+				parts[j] = k.String()
+			}
+
+			out[i].Value = strings.Join(parts, ",")
+		}
+	}
+
+	q.Directives = out
 
 	return nil
 }
@@ -170,21 +213,29 @@ var SortKeys = []string{
 // IsNumberKey reports whether a sort key sorts numbers, most first.
 func IsNumberKey(key string) bool { return numberKeys[key] }
 
-// FirstSort returns the first key of the query's sort directive and
-// whether "-" turns it around. ok is false for a query without a sort
-// directive or one that does not parse.
-func (e *Engine) FirstSort(src string) (key string, turned, ok bool) {
+// SortKey is one key of the query's sort: its name, and whether "-" turns
+// it around.
+type SortKey struct {
+	Name   string
+	Turned bool
+}
+
+// SortList returns the keys of the query's sort directive, in order. It is
+// empty for a query without one or one that does not parse.
+func (e *Engine) SortList(src string) []SortKey {
 	q, err := e.Parse(src)
 	if err != nil {
-		return "", false, false
+		return nil
 	}
 
-	v, has := q.Directive(DirSort)
-	if keys := sortList(v); has && len(keys) > 0 {
-		return keys[0].name, keys[0].desc, true
+	v, _ := q.Directive(DirSort)
+
+	var out []SortKey
+	for _, k := range sortList(v) {
+		out = append(out, SortKey{Name: k.name, Turned: k.desc})
 	}
 
-	return "", false, false
+	return out
 }
 
 // SetSort returns the query with its sort directive replaced by sort:value,
