@@ -352,7 +352,7 @@ func (e *Engine) ZeroCount(field, value string) Count {
 	}
 
 	switch field {
-	case "house", "type", "rarity":
+	case "house", "type", "rarity", "enhance":
 		c.Key = value
 	case "set":
 		if j := e.codeIndex(value); j < len(e.sets) {
@@ -382,6 +382,8 @@ func (e *Engine) facetLabel(field, value string) string {
 		return artistLabel(value)
 	case "is":
 		return e.labels.Flag(value)
+	case "enhance":
+		return e.labels.Enhance(value)
 	}
 
 	return value

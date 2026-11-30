@@ -6,7 +6,7 @@ toolchain go1.27.4
 
 require (
 	github.com/a-h/templ v0.3.1118
-	github.com/dmikalova/keyforge-data v1.29.1-0.20261127192537-0a4eb245b495
+	github.com/dmikalova/keyforge-data v1.35.0
 	github.com/dmikalova/project-standards v1.39.0
 	github.com/dop251/goja v0.0.0-20261125210501-5e92a7e24d0c
 	github.com/magefile/mage v1.17.2
@@ -35,7 +35,7 @@ require (
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect

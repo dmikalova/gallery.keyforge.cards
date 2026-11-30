@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/dmikalova/keyforge-data/card"
+	"github.com/dmikalova/keyforge-data/derive"
 	"github.com/dmikalova/keyforge-data/sets"
 )
 
@@ -45,6 +46,9 @@ type Facets struct {
 	Traits    []Count
 	// Flags count the cards that have each "is:" flag, most first.
 	Flags []Count
+	// Enhance counts the cards that have each enhance icon: the icons
+	// (aember, capture, damage, draw, discard), then the houses.
+	Enhance []Count
 	// Artists count the cards that have a printing by each artist, most
 	// first. It is empty while the dataset has no artists.
 	Artists []Count
@@ -52,8 +56,8 @@ type Facets struct {
 
 // tally holds the counts of the facets while count reads the results.
 type tally struct {
-	houses, types, rarities, sets, power, armor, aember map[string]int
-	keywords, abilities, traits, artists, flags         map[string]int
+	houses, types, rarities, sets, power, armor, aember  map[string]int
+	keywords, abilities, traits, artists, flags, enhance map[string]int
 }
 
 func newTally() *tally {
@@ -62,6 +66,7 @@ func newTally() *tally {
 		sets: map[string]int{}, power: map[string]int{}, armor: map[string]int{},
 		aember: map[string]int{}, keywords: map[string]int{}, abilities: map[string]int{},
 		traits: map[string]int{}, artists: map[string]int{}, flags: map[string]int{},
+		enhance: map[string]int{},
 	}
 }
 
@@ -141,6 +146,10 @@ func (t *tally) item(it Item) {
 		t.traits[tr]++
 	}
 
+	for k := range c.Enhance {
+		t.enhance[k]++
+	}
+
 	t.aember[strconv.Itoa(c.Aember)]++
 
 	if p := c.Power; p != nil {
@@ -195,8 +204,13 @@ func (e *Engine) count(items []Item, prints bool) Facets {
 				return cmp.Or(cmp.Compare(rarityRank(a), rarityRank(b)), cmp.Compare(a, b))
 			},
 		),
+		// The sets are in release order.
 		Sets: counts(t.sets, "s", e.setLabel, func(a, b string) int {
-			return cmp.Or(cmp.Compare(e.codeIndex(a), e.codeIndex(b)), cmp.Compare(a, b))
+			return cmp.Or(
+				cmp.Compare(e.released(a), e.released(b)),
+				cmp.Compare(e.codeIndex(a), e.codeIndex(b)),
+				cmp.Compare(a, b),
+			)
 		}),
 		Power:     counts(t.power, "p", func(s string) string { return s }, compareNumbers),
 		Armor:     counts(t.armor, "ar", func(s string) string { return s }, compareNumbers),
@@ -205,12 +219,15 @@ func (e *Engine) count(items []Item, prints bool) Facets {
 		Abilities: counts(t.abilities, "ab", e.labels.Ability, byCount(t.abilities)),
 		Traits:    counts(t.traits, "tr", traitLabel, byCount(t.traits)),
 		Flags:     counts(t.flags, "is", e.labels.Flag, byCount(t.flags)),
+		Enhance: counts(t.enhance, "en", e.labels.Enhance, func(a, b string) int {
+			return cmp.Or(cmp.Compare(enhanceRank(a), enhanceRank(b)), cmp.Compare(a, b))
+		}),
 		Artists: counts(t.artists, "art", artistLabel, func(a, b string) int {
 			return cmp.Or(compareBool(a == ArtistNone, b == ArtistNone), byCount(t.artists)(a, b))
 		}),
 	}
 
-	for _, cs := range [][]Count{f.Houses, f.Types, f.Rarities} {
+	for _, cs := range [][]Count{f.Houses, f.Types, f.Rarities, f.Enhance} {
 		for i := range cs {
 			cs[i].Key = cs[i].Value
 		}
@@ -362,7 +379,7 @@ func (e *Engine) setLabel(code string) string {
 var facetFields = map[string]string{
 	"h": "house", "t": "type", "r": "rarity", "s": "set", "p": "power", "ar": "armor",
 	"a": "aember", "k": "keyword", "ab": "ability", "tr": "trait", "art": "artist",
-	"is": "is",
+	"is": "is", "en": "enhance",
 }
 
 // cardArtists returns the artists of a card's printings, one time each,
@@ -420,4 +437,24 @@ func artistLabel(a string) string {
 	}
 
 	return a
+}
+
+// enhanceRank puts the enhance icons first, in the order of the card frame
+// (derive.EnhanceIcons), and the houses after them.
+func enhanceRank(k string) int {
+	if i := slices.Index(derive.EnhanceIcons, k); i >= 0 {
+		return i
+	}
+
+	return len(derive.EnhanceIcons)
+}
+
+// released returns the release date of the set with the code (sets.Set
+// Released), or "~" after every date if the set has none.
+func (e *Engine) released(code string) string {
+	if j := e.codeIndex(code); j < len(e.sets) && e.sets[j].Released != "" {
+		return e.sets[j].Released
+	}
+
+	return "~"
 }

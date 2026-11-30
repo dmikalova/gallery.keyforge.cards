@@ -1,6 +1,10 @@
 package search
 
-import "testing"
+import (
+	"slices"
+	"strings"
+	"testing"
+)
 
 func TestLabels(t *testing.T) {
 	l := engine(t).Labels()
@@ -51,5 +55,53 @@ func TestFlagLabels(t *testing.T) {
 		if got := l.Flag(in); got != want {
 			t.Errorf("Flag(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// TestEnhanceFacetAndValues checks that the enhance icons are a facet and
+// that the search bar offers the kinds and the houses.
+func TestEnhanceFacetAndValues(t *testing.T) {
+	e := engine(t)
+
+	r, err := e.Search("")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got []string
+	for _, c := range r.Facets.Enhance {
+		got = append(got, c.Term+"="+c.Label)
+	}
+
+	if want := "en:capture=Capture en:damage=Damage en:draw=Draw en:sanctum=Sanctum"; strings.Join(
+		got,
+		" ",
+	) != want {
+		t.Errorf("enhance facet = %v, want %s", got, want)
+	}
+
+	for _, f := range e.Completions().Fields {
+		if f.Name != "enhance" {
+			continue
+		}
+
+		if !slices.Contains(f.Values, "aember") || !slices.Contains(f.Values, "house") ||
+			!slices.Contains(f.Values, "sanctum") ||
+			f.Labels["sanctum"] != "Sanctum" {
+			t.Errorf("enhance values = %v, labels = %v", f.Values, f.Labels)
+		}
+	}
+}
+
+// TestEnhanceHouseFindsAnyHouse checks that en:house finds a card with the
+// enhance icon of any house.
+func TestEnhanceHouseFindsAnyHouse(t *testing.T) {
+	r, err := engine(t).Search("en:house")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(r.Items) != 1 || r.Items[0].Card.Enhance["sanctum"] == 0 {
+		t.Errorf("en:house = %d items", len(r.Items))
 	}
 }

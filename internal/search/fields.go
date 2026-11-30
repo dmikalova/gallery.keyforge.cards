@@ -205,7 +205,10 @@ func (e *Engine) fields(cards []card.Card) []query.Field[*Entry] {
 			Numbers: func(en *Entry) []query.Num { return []query.Num{{N: en.Card.Aember}} },
 		},
 		{
+			// The keys are the enhance icons, the houses, and "house", the sum
+			// of the houses: en:house>=2.
 			Name: "enhance", Alias: "en", Kind: query.KindKeyed,
+			Values: derive.EnhanceKeys(), KeyGroups: derive.EnhanceGroups(),
 			Keyed: func(en *Entry) map[string]int { return en.Card.Enhance },
 		},
 		{

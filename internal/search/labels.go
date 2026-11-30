@@ -2,7 +2,7 @@ package search
 
 // Labels are the names for people of the data values, by kind and value. They
 // come from the dataset (card.Dataset.Labels): "houses", "groups", "types",
-// and "abilities". A value without a label shows with a capital letter.
+// "abilities", and "enhance". A value without a label shows with a capital letter.
 type Labels map[string]map[string]string
 
 // The label kinds of the dataset.
@@ -11,6 +11,7 @@ const (
 	labelGroups    = "groups"
 	labelTypes     = "types"
 	labelAbilities = "abilities"
+	labelEnhance   = "enhance"
 )
 
 // houseNoneLabel is the facet label of the cards without a house. It is a
@@ -41,6 +42,16 @@ func (l Labels) Type(t string) string { return l.get(labelTypes, t) }
 // "Before Fight".
 func (l Labels) Ability(a string) string { return l.get(labelAbilities, a) }
 
+// Enhance returns the name of an enhance key: an icon ("Capture"), "house"
+// ("Any house"), or a house name.
+func (l Labels) Enhance(k string) string {
+	if s, ok := l[labelEnhance][k]; ok && s != "" {
+		return s
+	}
+
+	return l.House(k)
+}
+
 // Group returns the name of a group of the cards without a house: "thetide"
 // is "The Tide".
 func (l Labels) Group(g string) string { return l.get(labelGroups, g) }
@@ -54,6 +65,8 @@ var flagNames = map[string]string{
 	FlagTokenCreature: "Token Creature",
 	FlagEvilTwin:      "Evil Twin",
 	FlagChanged:       "Text Changed",
+	"copies2":         "Always 2+ copies",
+	"copies3":         "Always 3+ copies",
 }
 
 // Flag returns the name of an "is:" flag: "tokencreature" is "Token

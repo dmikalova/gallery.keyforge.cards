@@ -169,6 +169,10 @@ func (e *Engine) valueLabel(field, v string) string {
 		return e.labels.House(v)
 	}
 
+	if field == "enhance" {
+		return e.labels.Enhance(v)
+	}
+
 	return v
 }
 
