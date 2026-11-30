@@ -82,8 +82,8 @@ func TestIcons(t *testing.T) {
 		t.Errorf("token creature rarity icon: %+v", i)
 	}
 
-	if i := SetIcon("moremutation", "MoMu"); i.URL != "" {
-		t.Errorf("more mutation has no icon: %+v", i)
+	if i := SetIcon("moremutation", "MoMu"); !strings.HasSuffix(i.URL, "set/moremutation.svg") {
+		t.Errorf("more mutation icon = %+v", i)
 	}
 
 	if i := StatIcon("Æmber"); i.Mask || i.URL == "" {
