@@ -291,6 +291,10 @@ type CardView struct {
 	Text [][]TextPart
 	// Sets are the printings: the set and the number.
 	Sets []PrintView
+	// Rows are the rows of the set list: one row for each set and number.
+	// The printings of one card in several houses of one set (Dark Æmber
+	// Vault) share a row, with a house button for each.
+	Rows []SetRow
 	// Related are the threads of related cards.
 	Related []RelatedView
 	// Print is the index of the shown printing.
@@ -497,6 +501,7 @@ func NewCardView(
 		}
 	}
 
+	v.Rows = setRows(v.Sets, shown)
 	v.Related = relatedViews(c, find)
 
 	return v
@@ -1033,6 +1038,46 @@ func NewSortLinks(e *search.Engine, q string) []SortLink {
 
 		l.URL = SearchURL(e.SetSort(q, l.Value))
 		out = append(out, l)
+	}
+
+	return out
+}
+
+// SetRow is one row of the set list of the card view.
+type SetRow struct {
+	// Main is the printing that the row shows: the shown printing if it is
+	// in the row, or the first one.
+	Main PrintView
+	// Variants are the printings of the row in each house, when the row
+	// has more than one. A house button switches to each.
+	Variants []PrintView
+	// Active reports whether the shown printing is in the row.
+	Active bool
+}
+
+// setRows groups the printings by set and number, in their order.
+func setRows(prints []PrintView, shown int) []SetRow {
+	var out []SetRow
+
+	for _, p := range prints {
+		key := p.Set.Term + " " + p.Full
+
+		if n := len(out); n > 0 && out[n-1].Main.Set.Term+" "+out[n-1].Main.Full == key {
+			r := &out[n-1]
+			if len(r.Variants) == 0 {
+				r.Variants = append(r.Variants, r.Main)
+			}
+
+			r.Variants = append(r.Variants, p)
+
+			if p.Index == shown {
+				r.Main, r.Active = p, true
+			}
+
+			continue
+		}
+
+		out = append(out, SetRow{Main: p, Active: p.Index == shown})
 	}
 
 	return out

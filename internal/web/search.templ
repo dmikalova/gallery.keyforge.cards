@@ -226,31 +226,40 @@ templ Zoom(v CardView) {
 						</div>
 					}
 				}
-				<h3>{ plural(len(v.Sets), "Set", "Sets") }</h3>
+				<h3>{ plural(len(v.Rows), "Set", "Sets") }</h3>
 				<ul class="printings">
-					for _, p := range v.Sets {
+					for _, r := range v.Rows {
 						<li>
-							<button type="button" class={ "printing", templ.KV("active", p.Index == v.Print) } data-img={ p.Image } data-print={ itoa(p.Index) } title={ p.Name } aria-pressed={ strconv.FormatBool(p.Index == v.Print) }>
+							<button type="button" class={ "printing", "set-row", templ.KV("active", r.Active) } data-img={ r.Main.Image } data-print={ itoa(r.Main.Index) } title={ r.Main.Name } aria-pressed={ strconv.FormatBool(r.Active) }>
 								@eyeIcon()
-								@icon(p.SetIcon)
-								<span class="set-name">{ p.Full }</span>
-								if p.HouseIcon.URL != "" {
-									@icon(p.HouseIcon)
+								@icon(r.Main.SetIcon)
+								<span class="set-name">{ r.Main.Full }</span>
+								if len(r.Variants) == 0 && r.Main.HouseIcon.URL != "" {
+									@icon(r.Main.HouseIcon)
 								}
-								if p.Changed {
+								if r.Main.Changed {
 									@textChangedIcon()
 								}
-								if p.ArtFrom != "" {
-									@maverickNote(p.ArtFrom)
+								if r.Main.ArtFrom != "" {
+									@maverickNote(r.Main.ArtFrom)
 								}
 							</button>
+							if len(r.Variants) > 0 {
+								<span class="variants">
+									for _, p := range r.Variants {
+								<button type="button" class={ "printing", "variant", templ.KV("active", p.Index == v.Print) } data-img={ p.Image } data-print={ itoa(p.Index) } title={ p.Name } aria-label={ p.Name } aria-pressed={ strconv.FormatBool(p.Index == v.Print) }>
+									@icon(p.HouseIcon)
+								</button>
+									}
+								</span>
+							}
 							<button
 								type="button"
-								class={ "set-filter", templ.KV("active", p.Set.Active()), templ.KV("excluded", p.Set.Excluded()) }
-								data-term={ p.Set.Term }
-								aria-pressed={ strconv.FormatBool(p.Set.State != 0) }
-								aria-label={ filterTitle(p.Set) }
-								title={ filterTitle(p.Set) }
+								class={ "set-filter", templ.KV("active", r.Main.Set.Active()), templ.KV("excluded", r.Main.Set.Excluded()) }
+								data-term={ r.Main.Set.Term }
+								aria-pressed={ strconv.FormatBool(r.Main.Set.State != 0) }
+								aria-label={ filterTitle(r.Main.Set) }
+								title={ filterTitle(r.Main.Set) }
 								data-on:click={ filterAction }
 							>
 								<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">

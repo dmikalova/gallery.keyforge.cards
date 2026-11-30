@@ -1438,3 +1438,36 @@ select:focus {
     width: 240px;
   }
 }
+
+/* The house buttons of a set row whose card has a printing in each house
+   (Dark Æmber Vault). They wrap under the set name on a narrow screen. */
+.printings li:has(.variant) {
+  flex-wrap: wrap;
+}
+
+.printing.variant {
+  flex: none;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.printing.variant .ico {
+  margin: 0;
+}
+
+.printing.variant.active {
+  background: var(--card);
+}
+
+/* The house buttons sit on their own line under the set name. */
+.variants {
+  order: 3;
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  padding-left: 2.4rem;
+}

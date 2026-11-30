@@ -143,3 +143,21 @@ func TestRelatedShowsEachCardOneTime(t *testing.T) {
 		t.Errorf("related = %s, want %s", strings.Join(s, "|"), want)
 	}
 }
+
+func TestSetRowsGroupTheHousesOfOneSet(t *testing.T) {
+	p := func(i int, set, full string) PrintView {
+		return PrintView{Index: i, Full: full, Set: Field{Term: "set:" + set}}
+	}
+	rows := setRows([]PrintView{
+		p(0, "mm", "Mass Mutation 001"), p(1, "mm", "Mass Mutation 001"),
+		p(2, "men", "Menagerie 001"), p(3, "momu", "More Mutation 001"),
+	}, 1)
+
+	if len(rows) != 3 || len(rows[0].Variants) != 2 || len(rows[1].Variants) != 0 {
+		t.Fatalf("rows = %+v", rows)
+	}
+
+	if !rows[0].Active || rows[0].Main.Index != 1 || rows[2].Active {
+		t.Errorf("the shown printing 1 is not the main of the first row: %+v", rows[0])
+	}
+}

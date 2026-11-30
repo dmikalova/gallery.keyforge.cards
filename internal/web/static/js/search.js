@@ -161,8 +161,19 @@
     )) {
       f.hidden = f.dataset.print !== btn.dataset.print;
     }
+    // A house button marks itself and its set row. The set row keeps the
+    // shown house, so the row shows that printing again.
+    const row = btn.closest("li");
+    const main = row?.querySelector(".set-row");
+    if (main && btn !== main) {
+      main.dataset.print = btn.dataset.print;
+      main.dataset.img = btn.dataset.img;
+    }
     for (const b of z.querySelectorAll(".printing")) {
-      b.classList.toggle("active", b === btn);
+      const on = b === btn || (b === main && b.closest("li") === row) ||
+        (btn === main && b.classList.contains("variant") && b.dataset.print === btn.dataset.print);
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
     }
   };
 
