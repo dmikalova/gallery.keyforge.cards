@@ -93,3 +93,18 @@ func StaticHandler() http.Handler {
 		}),
 	)
 }
+
+// ManifestHandler serves the web app manifest, so a phone can install the
+// site as a full-screen app.
+func ManifestHandler(w http.ResponseWriter, r *http.Request) {
+	b, err := fs.ReadFile(Static, "manifest.webmanifest")
+	if err != nil {
+		http.NotFound(w, r)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/manifest+json")
+	w.Header().Set("Cache-Control", cacheOther)
+	_, _ = w.Write(b)
+}
