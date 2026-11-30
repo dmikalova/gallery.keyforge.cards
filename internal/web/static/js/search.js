@@ -444,6 +444,7 @@
           text: v,
           insert: base + ":" + v,
           note: (f.labels && f.labels[v]) || "",
+          icon: f.icons && f.icons[v],
         }));
         ac = { items: numItems(base, base + ":").concat(keys), at: -1, start: start + neg, end };
         return render();
@@ -467,7 +468,7 @@
       const has = f.values.filter((v) => !starts.includes(v) &&
         (fold(v).includes(p) || fold(label(v)).includes(p)));
       items = starts.concat(has).filter((v) => fold(v) !== p)
-        .map((v) => ({ text: v, insert: v, note: label(v) }));
+        .map((v) => ({ text: v, insert: v, note: label(v), icon: f.icons && f.icons[v] }));
       from = start + neg + vs;
     } else {
       const p = w.toLowerCase();
@@ -495,6 +496,15 @@
         li.id = `ac-${i}`;
         li.dataset.i = String(i);
         li.setAttribute("aria-selected", String(i === ac.at));
+        // A house or an enhance value shows its icon before the text.
+        if (it.icon) {
+          const ic = document.createElement(it.icon.mask ? "span" : "img");
+          ic.className = it.icon.mask ? "ico mask" : "ico";
+          if (it.icon.mask) ic.style.setProperty("--ico", `url(${it.icon.url})`);
+          else ic.src = it.icon.url;
+          ic.setAttribute("aria-hidden", "true");
+          li.append(ic);
+        }
         const t = document.createElement("span");
         t.className = "ac-text";
         t.textContent = it.text;

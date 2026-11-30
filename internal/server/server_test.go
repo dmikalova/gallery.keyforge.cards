@@ -57,7 +57,7 @@ func TestPageShowsResultsAndFacets(t *testing.T) {
 		` House</button></h2>`,
 		`Power</button></h2>`,
 		`Æmber</button></h2>`,
-		`stat/aember.webp`,
+		`stat/aember.svg`,
 		`id="sentinel"`,
 	} {
 		if !strings.Contains(body, want) {
@@ -396,6 +396,16 @@ func TestSortChipsBuildTheList(t *testing.T) {
 		`class="sort-place"`,
 	} {
 		if !strings.Contains(body, strings.ReplaceAll(want, "&", "&amp;")) {
+			t.Errorf("page has no %s", want)
+		}
+	}
+}
+
+func TestCompletionsHaveEnhanceAndHouseIcons(t *testing.T) {
+	body := get(t, handler(t), "/").Body.String()
+
+	for _, want := range []string{"stat/capture.svg", "house/dis.webp", "house/other.svg"} {
+		if !strings.Contains(body, want) {
 			t.Errorf("page has no %s", want)
 		}
 	}

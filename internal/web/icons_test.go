@@ -61,8 +61,17 @@ func TestIcons(t *testing.T) {
 		t.Errorf("creature icon = %+v", i)
 	}
 
-	if i := HouseIcon("elders", "Elders"); i.URL != "" {
-		t.Errorf("elders has no icon yet: %+v", i)
+	// Elders has no icon of its own: it shows the Mars icon.
+	if i := HouseIcon("elders", "Elders"); i.URL != iconBase+"house/mars.webp" {
+		t.Errorf("elders icon = %+v", i)
+	}
+
+	if i := HouseIcon("none", "Other"); i.URL != iconBase+"house/other.svg" || !i.Mask {
+		t.Errorf("other icon = %+v", i)
+	}
+
+	if i := EnhanceIcon("capture", "Capture"); i.URL != iconBase+"stat/capture.svg" || i.Mask {
+		t.Errorf("capture icon = %+v", i)
 	}
 
 	if i := RarityIcon("Mythic"); i.URL != "" {

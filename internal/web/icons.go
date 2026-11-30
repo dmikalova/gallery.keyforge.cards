@@ -7,6 +7,8 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/dmikalova/keyforge-data/card"
+
+	"github.com/dmikalova/keyforge-gallery/internal/search"
 )
 
 // iconBase is the icon proxy of the site (server.IconOrigin). The page draws
@@ -59,8 +61,31 @@ func setOf(names ...string) map[string]bool {
 	return m
 }
 
+// The icons of the groups without a house: the reference cards, and the
+// other cards without a house (houseNone). They draw in the text color.
+const (
+	referenceIcon = iconBase + "house/reference.svg"
+	otherIcon     = iconBase + "house/other.svg"
+)
+
+// subHouses are the factions that the house facet shows under a house:
+// Elders and Ironyx Rebels are Mars factions in Martian Civil War.
+var subHouses = search.HouseParents
+
 // HouseIcon returns the icon of a house slug, or the zero Icon.
 func HouseIcon(slug, label string) Icon {
+	switch slug {
+	case "none":
+		return Icon{URL: otherIcon, Mask: true, Label: label}
+	case "reference":
+		return Icon{URL: referenceIcon, Mask: true, Label: label}
+	}
+
+	// A faction without its own icon (Elders) shows the icon of its house.
+	if parent, ok := subHouses[slug]; ok && !houseIcons[slug] {
+		return HouseIcon(parent, label)
+	}
+
 	if !houseIcons[slug] {
 		return Icon{}
 	}
@@ -95,6 +120,10 @@ func SetIcon(slug, label string) Icon {
 // TypeIcon returns the icon of a card type, or the zero Icon.
 func TypeIcon(typ, label string) Icon {
 	t := strings.ReplaceAll(strings.ToLower(typ), " ", "")
+	if t == "reference" {
+		return Icon{URL: referenceIcon, Mask: true, Label: label}
+	}
+
 	if !typeIcons[t] {
 		return Icon{}
 	}
@@ -110,7 +139,7 @@ func StatIcon(stat string) Icon {
 	case "Armor":
 		return Icon{URL: Asset("img/armor.svg"), Label: stat}
 	case "Æmber":
-		return Icon{URL: iconBase + "stat/aember.webp", Label: stat}
+		return Icon{URL: iconBase + "stat/aember.svg", Label: stat}
 	}
 
 	return Icon{}
@@ -128,11 +157,7 @@ func facetIcon(group, key, label string) Icon {
 	case "Set":
 		return SetIcon(key, label)
 	case "Enhance":
-		if key == "aember" {
-			return StatIcon("Æmber")
-		}
-
-		return HouseIcon(key, label)
+		return EnhanceIcon(key, label)
 	}
 
 	return Icon{}
@@ -292,4 +317,18 @@ func splitIcons(text string) []TextPart {
 	out = append(out, TextPart{Icon: textIcons[best]})
 
 	return append(out, splitIcons(text[at+len(best):])...)
+}
+
+// enhanceIcons are the enhance icons that are not houses. Each has a
+// full-color icon in stat/.
+var enhanceIcons = setOf("aember", "capture", "damage", "draw", "discard")
+
+// EnhanceIcon returns the icon of an enhance key: a bonus icon, or the
+// icon of a house.
+func EnhanceIcon(key, label string) Icon {
+	if enhanceIcons[key] {
+		return Icon{URL: iconBase + "stat/" + key + ".svg", Label: label}
+	}
+
+	return HouseIcon(key, label)
 }

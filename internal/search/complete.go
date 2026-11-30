@@ -30,6 +30,9 @@ type CompleteField struct {
 	// name next to "wc", "Token Creature" next to "tokencreature". The bar
 	// also matches the typed text against them.
 	Labels map[string]string `json:"labels,omitempty"`
+	// Icons are the icons to show next to values, by value: the house and
+	// the enhance icons. The page fills them (web.CompleteJSON).
+	Icons map[string]CompleteIcon `json:"icons,omitempty"`
 }
 
 // Completions are the field names and the values that the search bar
@@ -202,4 +205,11 @@ func (e *Engine) artistValues() ([]string, map[string]string) {
 	}
 
 	return values, labels
+}
+
+// CompleteIcon is the icon of a value in the completion list. A mask icon
+// draws in the text color.
+type CompleteIcon struct {
+	URL  string `json:"url"`
+	Mask bool   `json:"mask,omitempty"`
 }

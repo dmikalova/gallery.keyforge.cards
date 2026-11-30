@@ -523,7 +523,7 @@ func facetLink(c FacetLink) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var26 = []any{templ.KV("active", c.Active), templ.KV("excluded", c.Excluded)}
+			var templ_7745c5c3_Var26 = []any{templ.KV("active", c.Active), templ.KV("excluded", c.Excluded), templ.KV("sub", c.Sub)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var26...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

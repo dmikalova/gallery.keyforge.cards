@@ -1454,3 +1454,8 @@ select:focus {
   font-weight: 700;
   line-height: 1;
 }
+
+/* A faction under its house in the house facet (Elders under Mars). */
+.facet a.sub {
+  margin-left: 1.1rem;
+}

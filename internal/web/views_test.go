@@ -80,7 +80,7 @@ func TestCardViewNamesFlagsAndSets(t *testing.T) {
 	if v.Rarities[0].Icon.URL != iconBase+"type/tokencreature.svg" {
 		t.Errorf("rarity icon = %q, want the token creature icon", v.Rarities[0].Icon.URL)
 	}
-	if p := v.Sets[0]; p.Label != "WoE T01" || p.Name != "Winds of Exchange T01" ||
+	if p := v.Sets[0]; p.Label != "WoE #T01" || p.Name != "Winds of Exchange #T01" ||
 		p.Set.Value != "Winds of Exchange" {
 		t.Errorf("set chip = %q / %q / %q", p.Label, p.Name, p.Set.Value)
 	}

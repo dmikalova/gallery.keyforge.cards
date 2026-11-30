@@ -1,6 +1,7 @@
 package web
 
 import (
+	"cmp"
 	"encoding/json"
 	"maps"
 	"net/url"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/dmikalova/keyforge-data/card"
+	"github.com/dmikalova/keyforge-data/derive"
 
 	"github.com/dmikalova/keyforge-gallery/internal/catalog"
 	"github.com/dmikalova/keyforge-gallery/internal/search"
@@ -23,7 +25,7 @@ type Tile struct {
 	Title string
 	// Image is the absolute image URL. It can be empty.
 	Image string
-	// Caption is the set code and the number, for example "GR 239".
+	// Caption is the set code and the number, for example "GR #239".
 	Caption string
 	// ID is the card ID, and Print is the index of the shown printing in the
 	// card's printings. A click opens the card view with them.
@@ -75,6 +77,9 @@ type FacetLink struct {
 	Percent int
 	// Icon is the icon of the value, or the zero Icon.
 	Icon Icon
+	// Sub marks a faction under its house (Elders under Mars). The page
+	// indents it.
+	Sub bool
 	// Order is the place of the value in the server order of its facet.
 	Order int
 }
@@ -141,7 +146,7 @@ func NewTiles(items []search.Item, start int) []Tile {
 			Print:   printIndex(it.Card, it.Printing),
 			Title:   it.Card.Title,
 			Image:   catalog.ImageURL(it.Printing.Image),
-			Caption: it.Set.Code + " " + it.Printing.Number,
+			Caption: it.Set.Code + " #" + it.Printing.Number,
 			Index:   start + i,
 		}
 	}
@@ -223,6 +228,7 @@ func NewFacets(e *search.Engine, q string, f search.Facets) []FacetGroup {
 				Percent:  c.N * 100 / max(top, 1),
 				Icon:     facetIcon(name, c.Key, c.Label),
 				Order:    i,
+				Sub:      field == "house" && search.HouseParents[c.Value] != "",
 			}
 			if state != search.StateNone {
 				l.URL = SearchURL(without)
@@ -322,10 +328,10 @@ func (f Field) Excluded() bool { return f.State == search.StateExcluded }
 // PrintView is one printing in the card view.
 type PrintView struct {
 	Index int
-	// Label is the set code and the number: "WoE 193". Name is the full set
+	// Label is the set code and the number: "WoE #193". Name is the full set
 	// name and the number, for the tooltip.
 	Label string
-	// Full is the full set name and the number: "Winds of Exchange 193".
+	// Full is the full set name and the number: "Winds of Exchange #193".
 	Full    string
 	Name    string
 	SetIcon Icon
@@ -395,7 +401,7 @@ func NewCardView(
 		Title: c.Title,
 		House: Field{
 			Label: "House", Value: labels.House(search.HouseOf(c)),
-			Icon: HouseIcon(c.House, labels.House(c.House)),
+			Icon: HouseIcon(houseIconKey(c), labels.House(search.HouseOf(c))),
 			Term: search.FieldTerm("house", search.HouseOf(c)),
 		},
 		Type: Field{
@@ -404,7 +410,7 @@ func NewCardView(
 			Term: search.FieldTerm("type", strings.ToLower(c.Type)),
 		},
 		Keywords: keywordFields(c.Keywords),
-		Enhance:  enhanceFields(c.Enhance),
+		Enhance:  enhanceFields(c.Enhance, labels),
 		Print:    shown,
 	}
 
@@ -455,9 +461,9 @@ func NewCardView(
 		code, name := setNames(p.Set)
 		v.Sets = append(v.Sets, PrintView{
 			Index:   i,
-			Label:   code + " " + p.Number,
-			Full:    name + " " + p.Number,
-			Name:    name + " " + p.Number,
+			Label:   code + " #" + p.Number,
+			Full:    name + " #" + p.Number,
+			Name:    name + " #" + p.Number,
 			SetIcon: SetIcon(p.Set, name),
 			Image:   catalog.ImageURL(p.Image),
 			Flavor:  flavorLines(p.Flavor, c),
@@ -525,13 +531,27 @@ func keywordFields(m map[string]int) []Field {
 	return out
 }
 
-// enhanceFields returns the enhance icons as filters: enhance:aember=2.
-func enhanceFields(m map[string]int) []Field {
+// enhanceFields returns the enhance icons as filters with their icons:
+// enhance:aember=2. The bonus icons come first, then the houses.
+func enhanceFields(m map[string]int, labels search.Labels) []Field {
 	var out []Field
 
-	for _, k := range slices.Sorted(maps.Keys(m)) {
+	rank := func(k string) int {
+		if i := slices.Index(derive.EnhanceIcons, k); i >= 0 {
+			return i
+		}
+
+		return len(derive.EnhanceIcons)
+	}
+
+	keys := slices.SortedFunc(maps.Keys(m), func(a, b string) int {
+		return cmp.Or(cmp.Compare(rank(a), rank(b)), cmp.Compare(a, b))
+	})
+
+	for _, k := range keys {
 		out = append(out, Field{
-			Value: capitalize(k) + " ×" + strconv.Itoa(m[k]),
+			Value: labels.Enhance(k) + " ×" + strconv.Itoa(m[k]),
+			Icon:  EnhanceIcon(k, labels.Enhance(k)),
 			Term:  "enhance:" + k + "=" + strconv.Itoa(m[k]),
 		})
 	}
@@ -771,8 +791,27 @@ func CardURL(id string) string {
 	return "/?card=" + url.QueryEscape(id)
 }
 
-// CompleteJSON returns the completions as JSON for the page.
+// CompleteJSON returns the completions as JSON for the page, with the house
+// and the enhance icons of the values.
 func CompleteJSON(c search.Completions) string {
+	for i, f := range c.Fields {
+		icon := map[string]func(string) Icon{
+			"house":   func(v string) Icon { return HouseIcon(v, "") },
+			"enhance": func(v string) Icon { return EnhanceIcon(v, "") },
+		}[f.Name]
+		if icon == nil {
+			continue
+		}
+
+		c.Fields[i].Icons = map[string]search.CompleteIcon{}
+
+		for _, v := range f.Values {
+			if ic := icon(v); ic.URL != "" {
+				c.Fields[i].Icons[v] = search.CompleteIcon{URL: ic.URL, Mask: ic.Mask}
+			}
+		}
+	}
+
 	b, err := json.Marshal(c)
 	if err != nil {
 		return "{}"
@@ -1103,4 +1142,15 @@ func NewSortLinks(e *search.Engine, q string) []SortLink {
 	}
 
 	return out
+}
+
+// houseIconKey returns the house key of a card's icon: its house, or
+// "reference" for a reference card, or "none" for another card without a
+// house.
+func houseIconKey(c *card.Card) string {
+	if c.House == "" && c.HasFlag(search.FlagReference) {
+		return "reference"
+	}
+
+	return search.HouseOf(c)
 }
