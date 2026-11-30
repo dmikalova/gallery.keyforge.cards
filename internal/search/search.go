@@ -385,8 +385,10 @@ func isDirective(q *query.Query, name, value string) bool {
 
 // sortItems puts the items in the order of the query. The sort directive is
 // a comma list of keys (see sortKeys). Each key sorts the ties of the keys
-// before it, and byDefault sorts the last ties. A "-" before a key makes it
-// descending. "order:desc" reverses the whole order. Without a sort
+// before it, and byDefault sorts the last ties. A number key (numberKeys)
+// sorts most first, and a text key A to Z. A "-" before a key turns it
+// around. "order:desc" reverses the whole order. A card without the value of
+// a key (nullKeys) sorts last in every direction. Without a sort
 // directive, a query with name terms or bare words sorts by name match
 // quality, and other queries sort by byDefault.
 func (e *Engine) sortItems(q *query.Query, items []Item) error {
@@ -422,28 +424,50 @@ func (e *Engine) sortItems(q *query.Query, items []Item) error {
 		}
 	}
 
-	slices.SortStableFunc(items, func(a, b Item) int {
-		c := 0
+	slices.SortStableFunc(items, byKeys(keys, desc))
 
+	return nil
+}
+
+// byKeys orders by the sort keys, then by byDefault, and reverses the whole
+// order for order:desc.
+func byKeys(keys []sortKey, desc bool) func(a, b Item) int {
+	return func(a, b Item) int {
 		for _, k := range keys {
-			if c = sorters[k.name](a, b); c != 0 {
-				if k.desc {
+			// A card without the value (an action has no power) sorts last
+			// in both directions.
+			if null := nullKeys[k.name]; null != nil {
+				na, nb := null(a), null(b)
+				if na != nb {
+					return compareBool(na, nb)
+				}
+
+				if na {
+					continue
+				}
+			}
+
+			if c := sorters[k.name](a, b); c != 0 {
+				// A number key sorts most first, a text key A to Z. "-"
+				// turns the key around, and order:desc the whole order.
+				if k.desc != numberKeys[k.name] {
 					c = -c
 				}
 
-				break
+				if desc {
+					c = -c
+				}
+
+				return c
 			}
 		}
 
-		c = cmp.Or(c, byDefault(a, b))
-		if desc {
-			c = -c
+		if c := byDefault(a, b); !desc {
+			return c
 		}
 
-		return c
-	})
-
-	return nil
+		return -byDefault(a, b)
+	}
 }
 
 // byHouse orders the cards with a house by house, then the cards without a

@@ -47,7 +47,7 @@ Flags (`is:`): `anomaly`, `reprint`, `houseless`, `reference`, `tokencreature`,
 Field `group` (alias `g`): the group of a card without a house (`group:anomaly`).
 
 Directives: `sort:` (a comma list of name, set, house, type, rarity, power,
-armor, aember, enhance, with `-` for a descending key; or random alone),
+armor, aember, enhance, with `-` to turn a key around; or random alone),
 `order:` (asc, desc), `unique:prints`, `seed:`.
 
 A comma list is an OR of the values: `s:aoa,wc` is `(s:aoa or s:wc)`. Enum
@@ -77,6 +77,10 @@ Rules:
 - `sort:` keys sort in order: each key sorts the ties of the keys before it,
   and the default sort sorts the last ties. `order:desc` reverses the whole
   order.
+- A number key (power, armor, aember, enhance) sorts the most first, and a
+  text key sorts A to Z. `-` turns one key around: `sort:-power` sorts the
+  least power first. A card that is not a creature has no power and no armor,
+  and sorts last in both directions.
 - Power X does not match a numeric comparison.
 
 ## Consequences

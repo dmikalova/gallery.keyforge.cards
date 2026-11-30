@@ -68,7 +68,7 @@ func TestSortListErrors(t *testing.T) {
 func TestSortListOrders(t *testing.T) {
 	e := engine(t)
 
-	r, err := e.Search("t:creature,action sort:type,-power")
+	r, err := e.Search("t:creature,action sort:type,power")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -235,6 +235,45 @@ func TestSetFacetMatchesSetTerm(t *testing.T) {
 					len(with.Items),
 				)
 			}
+		}
+	}
+}
+
+// TestSortNumbersMostFirst checks that a number key sorts most first, that
+// "-" turns it around, and that the cards without power are last both ways.
+func TestSortNumbersMostFirst(t *testing.T) {
+	e := engine(t)
+
+	for q, most := range map[string]bool{"sort:power": true, "sort:-power": false} {
+		r, err := e.Search(q)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		seenNull := false
+		prev := -1
+
+		for _, it := range r.Items {
+			if noStats(it) {
+				seenNull = true
+
+				continue
+			}
+
+			if seenNull {
+				t.Fatalf("%s: %s with power after a card without power", q, it.Card.ID)
+			}
+
+			p := powerRank(it.Card)
+			if prev >= 0 && (most && p > prev || !most && p < prev) {
+				t.Fatalf("%s: %s power %d after %d", q, it.Card.ID, p, prev)
+			}
+
+			prev = p
+		}
+
+		if !seenNull {
+			t.Fatalf("%s: no card without power in the fixture", q)
 		}
 	}
 }

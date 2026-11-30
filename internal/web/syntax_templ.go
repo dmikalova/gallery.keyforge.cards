@@ -6,10 +6,8 @@ package web
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import (
-	"github.com/a-h/templ"
-	templruntime "github.com/a-h/templ/runtime"
-)
+import "github.com/a-h/templ"
+import templruntime "github.com/a-h/templ/runtime"
 
 // SyntaxPage explains the query language (ADR 0001). It is the full page
 // at /syntax, for links and for browsers without JavaScript. feedback shows
@@ -224,20 +222,20 @@ func SyntaxContent() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</tbody></table><h2>Flags</h2><p><code>is:anomaly</code> (a card with an anomaly printing), <code>is:reprint</code> (a card in more than one set), <code>is:changed</code> (a printing with other card text than the newest printing), <code>is:houseless</code>, <code>is:reference</code>, <code>is:tokencreature</code>, <code>is:gigantic</code>, <code>is:eviltwin</code>, <code>is:note</code> (a card with a note), and the houseless kinds such as <code>is:skybeast</code>. <code>first:gr</code> gives the cards that are new in Grim Reminders.</p><h2>Directives</h2><p><code>sort:</code> takes a list of keys: name, set, house, type, rarity, power, armor, aember, enhance, artist (printings without an artist last). Each key sorts the ties of the keys before it. A minus sign makes one key descending: <a rel=\"nofollow\" href=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</tbody></table><h2>Flags</h2><p><code>is:anomaly</code> (a card with an anomaly printing), <code>is:reprint</code> (a card in more than one set), <code>is:changed</code> (a printing with other card text than the newest printing), <code>is:houseless</code>, <code>is:reference</code>, <code>is:tokencreature</code>, <code>is:gigantic</code>, <code>is:eviltwin</code>, <code>is:note</code> (a card with a note), and the houseless kinds such as <code>is:skybeast</code>. <code>first:gr</code> gives the cards that are new in Grim Reminders.</p><h2>Directives</h2><p><code>sort:</code> takes a list of keys: name, set, house, type, rarity, power, armor, aember, enhance, artist (printings without an artist last). Each key sorts the ties of the keys before it. The number keys (power, armor, aember, enhance) sort the most first, and the other keys sort A to Z. A minus sign turns one key around: <a rel=\"nofollow\" href=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(SearchURL("sort:set,-power,name"))).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `syntax.templ`, Line: 70, Col: 89}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `syntax.templ`, Line: 71, Col: 110}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\"><code>sort:set,-power,name</code></a>. <code>sort:random</code> shuffles the results, alone. <code>seed:</code> fixes the random order. <code>order:desc</code> reverses the whole order. <code>unique:prints</code> shows each printing. <code>limit:10</code> shows the first 10 results after the sort: <code>sort:random limit:10</code> shows 10 random cards, and the seed keeps the same 10 on a reload. The count then shows 10 of the total, and the side panel counts the whole result before the limit. Without a <code>sort:</code>, a query with a name or a bare word sorts by the best name match: the whole name, then the start of the name, then the start of a word, then the rest. The sort by house puts the cards without a house last, in groups: anomalies, the houseless kinds, then the reference cards. <code>group:anomaly</code> selects one group.</p><h2>Keys</h2><table><tbody>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\"><code>sort:set,-power,name</code></a> sorts the least power first. A card without power or armor (not a creature) is last in both directions. <code>sort:random</code> shuffles the results, alone. <code>seed:</code> fixes the random order. <code>order:desc</code> reverses the whole order. <code>unique:prints</code> shows each printing. <code>limit:10</code> shows the first 10 results after the sort: <code>sort:random limit:10</code> shows 10 random cards, and the seed keeps the same 10 on a reload. The count then shows 10 of the total, and the side panel counts the whole result before the limit. Without a <code>sort:</code>, a query with a name or a bare word sorts by the best name match: the whole name, then the start of the name, then the start of a word, then the rest. The sort by house puts the cards without a house last, in groups: anomalies, the houseless kinds, then the reference cards. <code>group:anomaly</code> selects one group.</p><h2>Keys</h2><table><tbody>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -309,7 +307,7 @@ func row(query, meaning string) templ.Component {
 		var templ_7745c5c3_Var11 string
 		templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(query)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `syntax.templ`, Line: 96, Col: 22}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `syntax.templ`, Line: 98, Col: 22}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 		if templ_7745c5c3_Err != nil {
@@ -322,7 +320,7 @@ func row(query, meaning string) templ.Component {
 		var templ_7745c5c3_Var12 string
 		templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(meaning)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `syntax.templ`, Line: 96, Col: 49}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `syntax.templ`, Line: 98, Col: 49}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 		if templ_7745c5c3_Err != nil {

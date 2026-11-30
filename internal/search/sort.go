@@ -140,3 +140,23 @@ func levenshtein(a, b string) int {
 
 	return prev[len(b)]
 }
+
+// numberKeys are the sort keys of numbers. They sort most first, and
+// "-power" sorts least first. The other keys sort A to Z.
+var numberKeys = map[string]bool{
+	"power": true, "armor": true, "aember": true, "enhance": true,
+}
+
+// nullKeys report whether a result has no value for a sort key: a card
+// that is not a creature has no power and no armor. Such results sort
+// last in both directions.
+var nullKeys = map[string]func(Item) bool{
+	"power": noStats,
+	"armor": noStats,
+}
+
+// noStats reports whether the card has no power and no armor: it is not a
+// creature.
+func noStats(it Item) bool {
+	return it.Card.Power == nil || !strings.Contains(strings.ToLower(it.Card.Type), "creature")
+}

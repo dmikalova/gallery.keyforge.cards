@@ -162,13 +162,14 @@ func TestDefaultSortPutsReferenceAndHouselessLast(t *testing.T) {
 func TestSortDirectives(t *testing.T) {
 	e := engine(t)
 
-	r, err := e.Search("t:creature sort:power order:desc")
+	// A number key sorts most first. X is above every number.
+	r, err := e.Search("t:creature sort:power")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if got := r.Items[0].Card.ID; got != "mimic-gel-logos" {
-		t.Errorf("highest power = %s, want mimic-gel-logos (X sorts last)", got)
+		t.Errorf("highest power = %s, want mimic-gel-logos (X is highest)", got)
 	}
 
 	if got := r.Items[1].Card.ID; got != "ultra-gravitron-logos" {
