@@ -21,8 +21,8 @@ github.com/dlclark/regexp2/v2 v2.11.0 h1:z5uRPHav+eTVpoffDSuUP2KPS4f1ONZaPDK73S8
 github.com/dlclark/regexp2/v2 v2.11.0/go.mod h1:avUrQvPaLz2DrFNHJF0taWAFFX2C1GMSSoeiqFjcBmU=
 github.com/dmikalova/keyforge-data v1.29.1-0.20261127192537-0a4eb245b495 h1:phBwEuo74s4p841JO7nbYjTHj0Sul5OIgIsEHYIYMfk=
 github.com/dmikalova/keyforge-data v1.29.1-0.20261127192537-0a4eb245b495/go.mod h1:TME8OeD0HtlEx5CK6IfjDW4dIHcOWc2C0eDxj1QwhNM=
-github.com/dmikalova/project-standards v1.38.0 h1:uVPSOHziyrH+hrVyImfEr1a3UpYl/5bVz+pR55Ot+I4=
-github.com/dmikalova/project-standards v1.38.0/go.mod h1:C9MIbF85npT6V3sJLAkE8Ri8QZKd8SfflHrihn+mGQM=
+github.com/dmikalova/project-standards v1.39.0 h1:DMFyrn4NgZ781bT60NlB3KlqknN7IadN3dN4a3x45O8=
+github.com/dmikalova/project-standards v1.39.0/go.mod h1:xbTAyQG+X2mA6Nkv32D6lNDy0Fb7QYYfzqyJZPNYa9I=
 github.com/dop251/goja v0.0.0-20261125210501-5e92a7e24d0c h1:DrPWTQKJbBWxW/xaQcnUMPtoYScy0n7bkJR3ONvcIBA=
 github.com/dop251/goja v0.0.0-20261125210501-5e92a7e24d0c/go.mod h1:L1yoLBco9M3b2Gdh1UZHg+BIePeAdV1bwknaLLxAgoc=
 github.com/fatih/color v1.19.0 h1:Zp3PiM21/9Ld6FzSKyL5c/BULoe/ONr9KlbYVOfG8+w=

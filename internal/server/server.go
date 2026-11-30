@@ -14,6 +14,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/dmikalova/keyforge-data/card"
 	"github.com/dmikalova/keyforge-data/query"
+	"github.com/dmikalova/project-standards/web/compress"
 	"github.com/starfederation/datastar-go/datastar"
 
 	"github.com/dmikalova/keyforge-gallery/internal/catalog"
@@ -75,7 +76,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /health", s.health)
 	mux.HandleFunc("GET /robots.txt", web.RobotsHandler)
 
-	return limit(securityHeaders(mux))
+	return limit(compress.Wrap(securityHeaders(mux), compress.Default))
 }
 
 func securityHeaders(next http.Handler) http.Handler {
