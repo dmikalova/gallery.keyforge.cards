@@ -169,6 +169,7 @@ func (s *Server) results(q string, res *search.Result, err error, at int) web.Re
 		Count:  len(res.Items),
 		Total:  res.Total,
 		Facets: web.NewFacets(s.src.Engine(), q, res.Facets),
+		Sort:   web.NewSortLinks(s.src.Engine(), q),
 		Tiles:  web.NewTiles(first, 0),
 		Next:   web.BatchURL(q, len(first), len(res.Items)),
 	}

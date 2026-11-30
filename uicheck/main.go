@@ -114,6 +114,7 @@ func run(base, out string, w width) bool {
 	c.arrowSteps()
 	c.facetSort()
 	c.errorFloats()
+	c.sortPanel()
 
 	if !w.mobile {
 		c.headerOneLine()
@@ -840,4 +841,29 @@ func (c *checker) headerOneLine() {
 	}
 
 	c.must(chromedp.Run(c.ctx, emulation.SetDeviceMetricsOverride(c.w.w, c.w.h, 2, c.w.mobile)))
+}
+
+// sortPanel checks the sort panel: a key writes sort:key, a second click
+// turns it around, and Default removes the sort.
+func (c *checker) sortPanel() {
+	c.search("")
+	chip := func(label string) string {
+		return `[...document.querySelectorAll('.sort-panel a')].find(a => a.innerText.trim() === '` + label + `')`
+	}
+	click := func(label string) {
+		c.eval(`(() => { ` + chip(label) + `.click(); return '' })()`)
+		c.wait(900 * time.Millisecond)
+	}
+	click("Power")
+	first := c.bar()
+	click("Power")
+	second := c.bar()
+	mode := c.eval(`document.querySelector('.sort-panel a.active .sort-ico')?.dataset.mode || ''`)
+	click("Default")
+	third := c.bar()
+	c.expect(
+		"the sort panel writes and turns the sort",
+		first == "sort:power" && second == "sort:-power" && mode == "rcount" && third == "",
+		first+" / "+second+" "+mode+" / "+third,
+	)
 }

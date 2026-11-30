@@ -54,6 +54,9 @@ templ ResultsView(r Results) {
 						</label>
 					</div>
 					<div class="facet-list">
+						if len(r.Sort) > 0 {
+							@sortPanel(r.Sort)
+						}
 						for _, g := range r.Facets {
 							@facetGroup(g)
 						}
@@ -430,4 +433,32 @@ templ allSetsIcon() {
 		<rect x="8" y="4" width="9" height="13" rx="1.5"></rect>
 		<rect x="13" y="2" width="8" height="13" rx="1.5"></rect>
 	</svg>
+}
+
+// sortPanel is the sort panel at the top of the sidebar, like a facet: one
+// row for each sort key. A click on a row writes sort:key into the query,
+// and a click on the active row turns the order around. The icon of the
+// active row shows the order.
+templ sortPanel(rows []SortLink) {
+	<section class="facet sort-panel">
+		<h2>Sort</h2>
+		<ul class="bars">
+			for _, s := range rows {
+				<li>
+					<a
+						href={ templ.SafeURL(s.URL) }
+						rel="nofollow"
+						class={ templ.KV("active", s.Active) }
+						aria-pressed={ strconv.FormatBool(s.Active) }
+						data-on:click__prevent={ action("sort", "value", s.Value) }
+					>
+						<span class="label">{ s.Label }</span>
+						if s.Active {
+							<span class="sort-ico" data-mode={ s.Mode } aria-hidden="true"></span>
+						}
+					</a>
+				</li>
+			}
+		</ul>
+	</section>
 }

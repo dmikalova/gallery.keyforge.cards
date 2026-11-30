@@ -277,3 +277,20 @@ func TestSortNumbersMostFirst(t *testing.T) {
 		}
 	}
 }
+
+func TestSetSortAndFirstSort(t *testing.T) {
+	e := engine(t)
+
+	q := e.SetSort("h:dis sort:name", "-power")
+	if q != "house:dis sort:-power" {
+		t.Errorf("SetSort = %q", q)
+	}
+
+	if k, turned, ok := e.FirstSort(q); k != "power" || !turned || !ok {
+		t.Errorf("FirstSort(%q) = %s %v %v", q, k, turned, ok)
+	}
+
+	if q := e.SetSort("h:dis sort:name", ""); q != "house:dis" {
+		t.Errorf("SetSort to the default = %q", q)
+	}
+}

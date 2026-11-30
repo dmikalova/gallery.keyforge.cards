@@ -87,7 +87,9 @@ type Results struct {
 	// Total is the number of results before limit:N.
 	Total  int
 	Facets []FacetGroup
-	Tiles  []Tile
+	// Sort is the sort panel: one row for each sort key.
+	Sort  []SortLink
+	Tiles []Tile
 	// Next is the URL of the next batch, or empty.
 	Next string
 }
@@ -978,4 +980,60 @@ func facetSort(field string) string {
 	}
 
 	return "count"
+}
+
+// SortLink is one row of the sort panel. A click on a row sorts by its
+// key; a click on the row of the current key turns the order around.
+type SortLink struct {
+	Label string
+	// Value is the sort value that a click writes: "power", "-power", or
+	// empty for the default order.
+	Value string
+	// URL is the page of the query with that sort.
+	URL string
+	// Active marks the current first sort key, or "Default" without one.
+	Active bool
+	// Mode names the order icon of the active row: "alpha", "ralpha",
+	// "count", "rcount", or "natural" for the default order.
+	Mode string
+}
+
+// sortLabels are the names of the sort keys in the sort panel.
+var sortLabels = map[string]string{
+	"name": "Name", "house": "House", "set": "Set", "type": "Type", "rarity": "Rarity",
+	"power": "Power", "armor": "Armor", "aember": "Æmber", "enhance": "Enhance",
+	"artist": "Artist",
+}
+
+// NewSortLinks makes the rows of the sort panel for the query: Default,
+// then each key of search.SortKeys.
+func NewSortLinks(e *search.Engine, q string) []SortLink {
+	// With sort:random no row is active.
+	key, turned, ok := e.FirstSort(q)
+
+	out := []SortLink{{
+		Label: "Default", URL: SearchURL(e.SetSort(q, "")), Active: !ok,
+		Mode: "natural",
+	}}
+
+	for _, k := range search.SortKeys {
+		l := SortLink{Label: sortLabels[k], Value: k}
+
+		if ok && k == key {
+			l.Active = true
+			if !turned {
+				l.Value = "-" + k
+			}
+
+			l.Mode = map[[2]bool]string{
+				{true, false}: "count", {true, true}: "rcount",
+				{false, false}: "alpha", {false, true}: "ralpha",
+			}[[2]bool{search.IsNumberKey(k), turned}]
+		}
+
+		l.URL = SearchURL(e.SetSort(q, l.Value))
+		out = append(out, l)
+	}
+
+	return out
 }

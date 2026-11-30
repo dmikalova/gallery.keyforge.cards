@@ -1405,3 +1405,36 @@ select:focus {
     border-radius: 50%;
   }
 }
+
+/* The sort panel: the keys as a row of small chips, so it stays short.
+   The active key has the order icon. */
+.sort-panel ul.bars {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.sort-panel a {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--card);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.sort-ico {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  -webkit-mask: var(--sort-ico) center / contain no-repeat;
+  mask: var(--sort-ico) center / contain no-repeat;
+}
+
+@media (max-width: 720px) {
+  .facet.sort-panel {
+    width: 240px;
+  }
+}

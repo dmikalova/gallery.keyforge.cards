@@ -24,6 +24,8 @@ const (
 	opType   = "type"
 	opCommit = "commit"
 	opToggle = "toggle"
+	// opSort replaces the sort directive with sort:value (the sort panel).
+	opSort = "sort"
 )
 
 // barState is the search bar after an operation.
@@ -45,6 +47,8 @@ func (s *Server) apply(op string, r *http.Request, sig barSignals) barState {
 		return barState{q: canonical(e, sig.Q)}
 	case opToggle:
 		return barState{q: e.Toggle(sig.Q, r.URL.Query().Get("term"))}
+	case opSort:
+		return barState{q: e.SetSort(sig.Q, r.URL.Query().Get("value"))}
 	default: // opType
 		return barState{q: sig.Q, keep: true}
 	}

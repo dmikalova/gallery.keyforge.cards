@@ -160,3 +160,49 @@ var nullKeys = map[string]func(Item) bool{
 func noStats(it Item) bool {
 	return it.Card.Power == nil || !strings.Contains(strings.ToLower(it.Card.Type), "creature")
 }
+
+// SortKeys are the sort keys that the sort panel of the page offers, in its
+// order. sort:random has its own button.
+var SortKeys = []string{
+	"name", "house", "set", "type", "rarity", "power", "armor", "aember", "enhance", "artist",
+}
+
+// IsNumberKey reports whether a sort key sorts numbers, most first.
+func IsNumberKey(key string) bool { return numberKeys[key] }
+
+// FirstSort returns the first key of the query's sort directive and
+// whether "-" turns it around. ok is false for a query without a sort
+// directive or one that does not parse.
+func (e *Engine) FirstSort(src string) (key string, turned, ok bool) {
+	q, err := e.Parse(src)
+	if err != nil {
+		return "", false, false
+	}
+
+	v, has := q.Directive(DirSort)
+	if keys := sortList(v); has && len(keys) > 0 {
+		return keys[0].name, keys[0].desc, true
+	}
+
+	return "", false, false
+}
+
+// SetSort returns the query with its sort directive replaced by sort:value,
+// or without a sort directive if value is empty. A query that does not
+// parse stays as it is.
+func (e *Engine) SetSort(src, value string) string {
+	terms, err := e.Terms(src)
+	if err != nil {
+		return src
+	}
+
+	terms = slices.DeleteFunc(terms, func(t string) bool {
+		return strings.HasPrefix(t, DirSort+":")
+	})
+
+	if value != "" {
+		terms = append(terms, DirSort+":"+value)
+	}
+
+	return strings.Join(terms, " ")
+}
