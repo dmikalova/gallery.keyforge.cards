@@ -81,14 +81,15 @@
   // fromCard is set while a filter from the card view runs: it holds the
   // card view's scroll place.
   let fromCard = null;
-  // pressed is the card view filter button of a long press: its click
-  // excludes the value.
+  // pressed is the card view filter button or the facet value of a long
+  // press: its click excludes the value.
   let pressed = null;
   let pressTimer = 0;
   const longPress = 500;
+  const pressable = "#zoom .cv-filter, #zoom .set-filter, .facet a[data-term]";
 
   document.addEventListener("pointerdown", (e) => {
-    const b = e.target.closest?.("#zoom .cv-filter, #zoom .set-filter");
+    const b = e.target.closest?.(pressable);
     clearTimeout(pressTimer);
     pressed = null;
     if (!b || e.pointerType === "mouse") return;
@@ -105,7 +106,7 @@
   }
   // A long press opens no context menu on a filter button.
   document.addEventListener("contextmenu", (e) => {
-    if (e.target.closest?.("#zoom .cv-filter, #zoom .set-filter")) e.preventDefault();
+    if (e.target.closest?.(pressable)) e.preventDefault();
   });
 
   const cardParam = () => new URLSearchParams(location.search).get("card");
@@ -156,7 +157,7 @@
     const img = $("zoom-img");
     if (img && btn.dataset.img) img.src = btn.dataset.img;
     for (const f of z.querySelectorAll(
-      ".flavor[data-print], .artist[data-print], .zoom-text[data-print]",
+      ".artist[data-print], .zoom-text[data-print]",
     )) {
       f.hidden = f.dataset.print !== btn.dataset.print;
     }
@@ -164,6 +165,47 @@
       b.classList.toggle("active", b === btn);
     }
   };
+
+  // stepCard opens the card of the result d places from the open card: the
+  // next result (1) or the one before (-1). The left and right arrow keys
+  // and a swipe call it. It returns false if there is no such result.
+  let stepping = false;
+  const stepCard = (d) => {
+    const z = zoom();
+    if (!z || z.hidden) return false;
+    const all = tiles();
+    let i = opener && document.contains(opener) && opener.dataset.id === z.dataset.card
+      ? all.indexOf(opener)
+      : all.findIndex((t) => t.dataset.id === z.dataset.card);
+    if (i < 0) return false;
+    i += d;
+    if (i < 0 || i >= all.length) return false;
+    const t = all[i];
+    // The grid behind the view follows, so the next batch loads in time.
+    t.scrollIntoView({ block: "nearest" });
+    stepping = true;
+    opener = t;
+    t.click();
+    return true;
+  };
+
+  // A swipe to the left or the right in the card view steps through the
+  // results. A pinch-zoomed page pans instead.
+  let swipe = null;
+  document.addEventListener("touchstart", (e) => {
+    const z = zoom();
+    swipe = null;
+    if (!z || z.hidden || e.touches.length !== 1 || !z.contains(e.target)) return;
+    if ((window.visualViewport?.scale || 1) > 1.01) return;
+    swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (!swipe || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - swipe.x;
+    const dy = e.changedTouches[0].clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) stepCard(dx < 0 ? 1 : -1);
+  }, { passive: true });
 
   window.addEventListener("popstate", () => {
     const id = cardParam();
@@ -192,11 +234,15 @@
         // depth counts the card entries since the results, so closing can go
         // back to the results in one step.
         const depth = wasOpen && history.state && history.state.kfcard
-          ? (history.state.depth || 1) + 1
+          ? (history.state.depth || 1) + (stepping ? 0 : 1)
           : 1;
-        history.pushState({ kfcard: true, depth }, "", withCard(id));
+        // A step to the next result replaces the card entry: back goes to
+        // the results, not through every card on the way.
+        if (stepping && wasOpen) history.replaceState({ kfcard: true, depth }, "", withCard(id));
+        else history.pushState({ kfcard: true, depth }, "", withCard(id));
       }
       fromHistory = false;
+      stepping = false;
       z.querySelector(".zoom-close")?.focus({ preventScroll: true });
     },
     // filterURL returns the live search URL for a filter button in the card
@@ -212,6 +258,14 @@
       fromCard = { scroll: z?.querySelector(".zoom-card")?.scrollTop || 0 };
       const u = new URLSearchParams({ op: "toggle", term, card: z?.dataset.card || "", p });
       return "/results?" + u;
+    },
+    // facetURL returns the live search URL for a facet value: its term,
+    // negated for an Alt-click or a long press.
+    facetURL(el, evt) {
+      const exclude = evt.altKey || pressed === el;
+      pressed = null;
+      const term = (exclude ? "-" : "") + el.dataset.term;
+      return "/results?" + new URLSearchParams({ op: "toggle", term });
     },
     // update puts a new query in the URL and the title. It drops the place
     // in the results (at=N) and closes the card view, because the results
@@ -343,7 +397,14 @@
       // the comparisons.
       if (f && op[0] === ":" && rest === "" && f.num) {
         const base = w.slice(0, op.index);
-        ac = { items: numItems(base, base + ":"), at: -1, start: start + neg, end };
+        // A keyed field (enhance) also offers its keys after the
+        // comparisons: enhance:capture, enhance:dis.
+        const keys = (f.values || []).map((v) => ({
+          text: v,
+          insert: base + ":" + v,
+          note: (f.labels && f.labels[v]) || "",
+        }));
+        ac = { items: numItems(base, base + ":").concat(keys), at: -1, start: start + neg, end };
         return render();
       }
       if (f && op[0] === ":" && rest && (f.numkeys || []).includes(norm(rest))) {
@@ -540,6 +601,13 @@
       return;
     }
     const z = zoom();
+    // In the card view the left and right arrow keys step through the
+    // results.
+    if (z && !z.hidden && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      stepCard(e.key === "ArrowRight" ? 1 : -1);
+      return;
+    }
     if (z && !z.hidden && e.key !== "?") {
       closeZoom();
     }
@@ -653,7 +721,7 @@
       setMenu(!actions()?.classList.contains("open"));
       return;
     }
-    if (actions()?.classList.contains("open") && !e.target.closest(".menu-items .help, #feedback")) {
+    if (actions()?.classList.contains("open") && !e.target.closest(".menu-items .help, #feedback, .theme-picker")) {
       setMenu(false);
     }
     if (e.target.closest("#feedback")) {
@@ -739,8 +807,104 @@
     if (e.target.closest("#ac")) e.preventDefault();
   });
 
+  // A press outside the bar closes the list. A phone keeps the focus in
+  // the bar after a tap on the page, so the focus alone does not close it.
+  document.addEventListener("pointerdown", (e) => {
+    if (!$("ac")?.hidden && !e.target.closest?.(".qwrap")) closeAC();
+  });
+
   document.addEventListener("focusout", (e) => {
     if (e.target.id === "q") setTimeout(closeAC, 150);
+  });
+
+  // ---- The facet order -------------------------------------------------
+
+  // A click on a facet heading changes the order of its values: by name,
+  // by name backward, by count, by count backward, and the server order
+  // ("natural") for the facets that have one, such as the sets by release.
+  // The browser keeps the choice for each facet. The query does not hold
+  // it, because it does not change the results.
+  const sortKey = "kfsearch.facetsort";
+  const sortModes = ["alpha", "ralpha", "count", "rcount"];
+  const sortNames = {
+    natural: "default order",
+    alpha: "A to Z",
+    ralpha: "Z to A",
+    count: "most first",
+    rcount: "fewest first",
+  };
+  const loadSorts = () => {
+    try {
+      return JSON.parse(localStorage.getItem(sortKey) || "{}") || {};
+    } catch {
+      return {};
+    }
+  };
+  const saveSorts = (m) => {
+    try {
+      localStorage.setItem(sortKey, JSON.stringify(m));
+    } catch {
+      // Storage can be off. The order then lasts for this page only.
+    }
+  };
+  let sorts = loadSorts();
+
+  const modesOf = (sec) =>
+    sec.dataset.sort === "natural" ? ["natural", ...sortModes] : sortModes;
+  const modeOf = (sec) => {
+    const m = sorts[sec.dataset.facet];
+    return modesOf(sec).includes(m) ? m : sec.dataset.sort || "count";
+  };
+
+  const byMode = {
+    natural: (a, b) => a.o - b.o,
+    alpha: (a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }) || a.o - b.o,
+    ralpha: (a, b) => b.label.localeCompare(a.label, undefined, { numeric: true }) || a.o - b.o,
+    count: (a, b) => b.n - a.n || a.o - b.o,
+    rcount: (a, b) => a.n - b.n || a.o - b.o,
+  };
+
+  // sortFacet puts the values of one facet in its order. A long facet keeps
+  // as many values in view as before, and the rest in its "more" list. It
+  // moves nothing if the order is right, so the observer does not loop.
+  const sortFacet = (sec) => {
+    const mode = modeOf(sec);
+    const btn = sec.querySelector(".facet-sort");
+    if (btn) {
+      btn.dataset.mode = mode;
+      btn.setAttribute("aria-label", `${sec.dataset.facet}: ${sortNames[mode]}`);
+    }
+    const lists = [...sec.querySelectorAll("ul.bars")];
+    const items = lists.flatMap((ul) => [...ul.children]).map((li) => ({
+      li,
+      o: Number(li.dataset.o),
+      n: Number(li.dataset.n),
+      label: li.querySelector(".label")?.textContent.trim() || "",
+    }));
+    const sorted = [...items].sort(byMode[mode]).map((x) => x.li);
+    const now = items.map((x) => x.li);
+    if (sorted.every((li, i) => li === now[i])) return;
+    let at = 0;
+    for (const ul of lists) {
+      const n = ul.children.length;
+      ul.append(...sorted.slice(at, at + n));
+      at += n;
+    }
+  };
+  const sortFacets = () => {
+    for (const sec of document.querySelectorAll(".facet[data-facet]")) sortFacet(sec);
+  };
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest?.(".facet-sort");
+    if (!btn) return;
+    const sec = btn.closest(".facet");
+    const modes = modesOf(sec);
+    const next = modes[(modes.indexOf(modeOf(sec)) + 1) % modes.length];
+    sorts = { ...sorts, [sec.dataset.facet]: next };
+    if (next === sec.dataset.sort) delete sorts[sec.dataset.facet];
+    saveSorts(sorts);
+    sortFacet(sec);
   });
 
   // ---- The header height ----------------------------------------------
@@ -754,6 +918,17 @@
     }
   };
   if (header && "ResizeObserver" in window) new ResizeObserver(setTop).observe(header);
+
+  // On a phone, the header is one line after the user scrolls down: the
+  // site name hides, and the menu button sits next to the search bar
+  // (html.scrolled in the CSS). The two thresholds keep the header from
+  // flipping while its own height changes.
+  const setScrolled = () => {
+    const html = document.documentElement;
+    if (window.scrollY > 80) html.classList.add("scrolled");
+    else if (window.scrollY < 10) html.classList.remove("scrolled");
+  };
+  window.addEventListener("scroll", setScrolled, { passive: true });
 
   // ---- The place in the results ----------------------------------------
 
@@ -841,6 +1016,7 @@
       history.pushState({ kfcard: true, depth: 1 }, "", withCard(id0));
     }
     setSize(current());
+    sortFacets();
     // A new query replaces the results and the slider in them. Set the new
     // slider to the current size.
     const main = document.querySelector("main");
@@ -850,6 +1026,7 @@
       // the slider again after each change of the results.
       new MutationObserver(() => {
         if (document.getElementById("size")) setSize(current());
+        sortFacets();
       }).observe(main, { childList: true, subtree: true });
     }
     restorePlace();

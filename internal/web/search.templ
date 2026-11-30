@@ -71,10 +71,12 @@ templ ResultsView(r Results) {
 }
 
 templ facetGroup(g FacetGroup) {
-	<section class="facet">
+	<section class="facet" data-facet={ g.Name } data-sort={ g.Sort }>
 		<h2>
-			@icon(g.Icon)
-			{ g.Name }
+			<button type="button" class="facet-sort" title="Sort the values: click to change the order">
+				@icon(g.Icon)
+				{ g.Name }
+			</button>
 		</h2>
 		<ul class="bars">
 			for _, c := range g.Counts {
@@ -95,14 +97,15 @@ templ facetGroup(g FacetGroup) {
 }
 
 templ facetLink(c FacetLink) {
-	<li>
+	<li data-o={ itoa(c.Order) } data-n={ itoa(c.N) }>
 		<a
 			href={ templ.SafeURL(c.URL) }
 			rel="nofollow"
 			class={ templ.KV("active", c.Active), templ.KV("excluded", c.Excluded) }
 			aria-pressed={ strconv.FormatBool(c.Active || c.Excluded) }
 			title={ toggleTitle(c) }
-			data-on:click__prevent={ action("toggle", "term", c.Term) }
+			data-term={ c.Term }
+			data-on:click__prevent={ facetAction }
 		>
 			<span class="bar" style={ barStyle(c.Percent) }></span>
 			<span class="label">
@@ -121,6 +124,7 @@ templ Tiles(tiles []Tile) {
 			type="button"
 			class="tile"
 			data-i={ strconv.Itoa(t.Index) }
+			data-id={ t.ID }
 			title={ t.Title + " (" + t.Caption + ")" }
 			data-on:click={ "@get('/card?id=" + QueryEscape(t.ID) + "&p=" + strconv.Itoa(t.Print) + "')" }
 		>
@@ -189,13 +193,31 @@ templ Zoom(v CardView) {
 							}
 						</dd>
 					}
+					for _, p := range v.Sets {
+						if p.Artist.Term != "" {
+							<dt class="artist" data-print={ itoa(p.Index) } hidden?={ p.Index != v.Print }>Artist</dt>
+							<dd class="artist filters" data-print={ itoa(p.Index) } hidden?={ p.Index != v.Print }>
+								@filterButton(p.Artist)
+							</dd>
+						}
+					}
 				</dl>
 				for _, p := range v.Sets {
-					if len(p.Text) > 0 {
+					if len(p.Text) > 0 || len(p.Flavor) > 0 {
 						<div class="zoom-text" data-print={ itoa(p.Index) } hidden?={ p.Index != v.Print }>
 							for _, line := range p.Text {
 								<p>
 									@textParts(line)
+								</p>
+							}
+							if len(p.Flavor) > 0 {
+								<p class="flavor">
+									for i, line := range p.Flavor {
+										if i > 0 {
+											<br/>
+										}
+										@textParts(line)
+									}
 								</p>
 							}
 						</div>
@@ -205,9 +227,10 @@ templ Zoom(v CardView) {
 				<ul class="printings">
 					for _, p := range v.Sets {
 						<li>
-							<button type="button" class={ "printing", templ.KV("active", p.Index == v.Print) } data-img={ p.Image } data-print={ itoa(p.Index) } title={ p.Name }>
+							<button type="button" class={ "printing", templ.KV("active", p.Index == v.Print) } data-img={ p.Image } data-print={ itoa(p.Index) } title={ p.Name } aria-pressed={ strconv.FormatBool(p.Index == v.Print) }>
+								@eyeIcon()
 								@icon(p.SetIcon)
-								<span>{ p.Label }</span>
+								<span class="set-name">{ p.Full }</span>
 								if p.HouseIcon.URL != "" {
 									@icon(p.HouseIcon)
 								}
@@ -233,27 +256,18 @@ templ Zoom(v CardView) {
 							</button>
 						</li>
 					}
+					if len(v.Sets) > 1 {
+						<li>
+							<button type="button" class="all-sets-toggle" aria-expanded="false" aria-controls="all-sets">
+								@eyeIcon()
+								@allSetsIcon()
+								<span class="set-name">All sets</span>
+							</button>
+						</li>
+					}
 				</ul>
 				if len(v.Sets) > 1 {
 					@allSets(v)
-				}
-				for _, p := range v.Sets {
-					if p.Artist.Term != "" {
-						<p class="artist" data-print={ itoa(p.Index) } hidden?={ p.Index != v.Print }>
-							<span class="artist-label">Artist</span>
-							@filterButton(p.Artist)
-						</p>
-					}
-				}
-				for _, p := range v.Sets {
-					<p class="flavor" data-print={ itoa(p.Index) } hidden?={ p.Index != v.Print }>
-						for i, line := range p.Flavor {
-							if i > 0 {
-								<br/>
-							}
-							@textParts(line)
-						}
-					</p>
 				}
 				for _, rel := range v.Related {
 					<section class="related">
@@ -300,7 +314,10 @@ templ filterRow(label string, fs []Field) {
 	if len(fs) > 0 && fs[0].Value != "" {
 		<dt>{ label }</dt>
 		<dd class="filters">
-			for _, f := range fs {
+			for i, f := range fs {
+				if i > 0 {
+					<span class="sep" aria-hidden="true">·</span>
+				}
 				@filterButton(f)
 			}
 		</dd>
@@ -319,8 +336,12 @@ templ filterButton(f Field) {
 		title={ filterTitle(f) }
 		data-on:click={ filterAction }
 	>
-		@icon(f.Icon)
-		{ f.Value }
+		if f.Badge {
+			<span class="power-badge">{ f.Value }</span>
+		} else {
+			@icon(f.Icon)
+			{ f.Value }
+		}
 	</button>
 }
 
@@ -357,7 +378,6 @@ templ textChangedIcon() {
 // image and the text, with the words that differ from the card text
 // marked. The script opens and closes it; it needs no server request.
 templ allSets(v CardView) {
-	<button type="button" class="all-sets-toggle" aria-expanded="false" aria-controls="all-sets">All sets</button>
 	<section id="all-sets" class="all-sets" hidden>
 		for _, p := range v.Sets {
 			<figure class="all-sets-print">
@@ -391,4 +411,23 @@ templ allSets(v CardView) {
 // printing: Master Vault has only maverick images of it.
 templ maverickNote(from string) {
 	<span class="maverick-note" title={ "Maverick: art from " + from } aria-label={ "Maverick: art from " + from }>M</span>
+}
+
+// eyeIcon marks the shown printing in the set list, and the open view of
+// all sets. The CSS shows it only on the shown row.
+templ eyeIcon() {
+	<svg class="eye" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path>
+		<circle cx="12" cy="12" r="3"></circle>
+	</svg>
+}
+
+// allSetsIcon is the icon of the row that shows every printing side by
+// side: three cards.
+templ allSetsIcon() {
+	<svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+		<rect x="3" y="6" width="9" height="13" rx="1.5"></rect>
+		<rect x="8" y="4" width="9" height="13" rx="1.5"></rect>
+		<rect x="13" y="2" width="8" height="13" rx="1.5"></rect>
+	</svg>
 }

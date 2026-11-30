@@ -116,3 +116,30 @@ func TestArtFrom(t *testing.T) {
 		t.Errorf("artFrom(own image) = %q, want none", got)
 	}
 }
+
+func TestRelatedShowsEachCardOneTime(t *testing.T) {
+	cards := map[string]*card.Card{
+		"a": {ID: "a", Title: "A"}, "b": {ID: "b", Title: "B"}, "c": {ID: "c", Title: "C"},
+	}
+	c := &card.Card{ID: "self", Related: []card.Related{
+		{Label: "Mentioned by", Cards: []string{"a", "b"}},
+		{Label: "Always together", Cards: []string{"a"}},
+		{Label: "Sometimes with", Cards: []string{"b", "c"}},
+	}}
+
+	got := relatedViews(c, func(id string) *card.Card { return cards[id] })
+
+	var s []string
+	for _, rv := range got {
+		var ids []string
+		for _, rc := range rv.Cards {
+			ids = append(ids, rc.ID)
+		}
+
+		s = append(s, rv.Label+"="+strings.Join(ids, ","))
+	}
+
+	if want := "Always together=a|Sometimes with=b,c"; strings.Join(s, "|") != want {
+		t.Errorf("related = %s, want %s", strings.Join(s, "|"), want)
+	}
+}

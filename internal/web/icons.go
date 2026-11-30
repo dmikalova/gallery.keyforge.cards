@@ -106,7 +106,7 @@ func TypeIcon(typ, label string) Icon {
 func StatIcon(stat string) Icon {
 	switch stat {
 	case "Power":
-		return Icon{URL: iconBase + "stat/power.svg", Mask: true, Label: stat}
+		return Icon{URL: Asset("img/power.svg"), Label: stat}
 	case "Armor":
 		return Icon{URL: iconBase + "stat/armor.svg", Mask: true, Label: stat}
 	case "Æmber":
@@ -127,6 +127,12 @@ func facetIcon(group, key, label string) Icon {
 		return RarityIcon(key)
 	case "Set":
 		return SetIcon(key, label)
+	case "Enhance":
+		if key == "aember" {
+			return StatIcon("Æmber")
+		}
+
+		return HouseIcon(key, label)
 	}
 
 	return Icon{}
@@ -149,9 +155,10 @@ type TextPart struct {
 // triggerRe finds a trigger list at the start of a line, a sentence, or a
 // quote: "Play:", "Fight/Reap:", "Play/After Fight/After Reap:", "Before
 // Fight:". A trigger in quotes is bold too: the card prints it bold, and it
-// is the trigger of the card that gains it.
+// is the trigger of the card that gains it. A trigger after an icon token
+// ("{tide} Play:") is bold, with its colon.
 var triggerRe = regexp.MustCompile(
-	`(?:^|[.!”"]\s+|[“"])((?:(?:After |Before )?(?:Play|Fight|Reap|Action|Omni|Destroyed|Leaves Play|Scrap)/?)+:)`,
+	`(?:^|[.!”"’]\s+|[“"‘]|}\s*)((?:(?:After |Before )?(?:Play|Fight|Reap|Action|Omni|Destroyed|Leaves Play|Scrap|Fate)/?)+:)`,
 )
 
 // TextParts splits a line of card text into runs, with the trigger lists

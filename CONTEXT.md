@@ -33,8 +33,11 @@ asks for the next batch when the sentinel comes within two viewports.
 _Avoid_: page.
 
 **Facet**:
-A count of the results by one field (house, type, rarity, set), or a histogram
-(power, armor). A click on a facet adds a term.
+A count of the results by one field (house, type, rarity, set, enhance), or a
+histogram (power, armor). A click on a facet adds a term, and an Alt-click or a
+long press excludes it. A click on the facet heading changes the order of its
+values.
 
 **Zoom view**:
-The large view of one card. A click or tap opens it and closes it.
+The large view of one card. A click or tap opens it and closes it. The left
+and right arrow keys and a swipe go to the result before and after.

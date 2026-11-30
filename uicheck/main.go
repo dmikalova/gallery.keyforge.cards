@@ -21,6 +21,7 @@ import (
 	"github.com/chromedp/cdproto/input"
 	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/kb"
 )
 
 func main() {
@@ -110,9 +111,12 @@ func run(base, out string, w width) bool {
 	c.cardFilters()
 	c.textChanges()
 	c.cardPage()
+	c.arrowSteps()
+	c.facetSort()
 
 	if w.mobile {
 		c.cardViewHoldsScroll()
+		c.scrolledHeader()
 	}
 
 	return !c.failed
@@ -202,6 +206,15 @@ func (c *checker) marks() {
 	c.click(".facet a.excluded")
 	q := c.bar()
 	c.expect("click removes the exclusion", !strings.Contains(q, "dis"), q)
+
+	// An Alt-click on a facet value excludes it.
+	c.search("")
+	c.eval(
+		`(() => { document.querySelector('.facet a[data-term^="h:"]').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, altKey: true})); return '' })()`,
+	)
+	c.wait(900 * time.Millisecond)
+	q = c.bar()
+	c.expect("facet Alt-click excludes the value", strings.HasPrefix(q, "-h"), q)
 }
 
 // columns returns the number of grid columns.
@@ -628,7 +641,7 @@ func (c *checker) header() {
 	c.wait(300 * time.Millisecond)
 }
 
-// flagsAndChips checks the Flags facet and the set codes of the card view.
+// flagsAndChips checks the Flags facet and the set names of the card view.
 func (c *checker) flagsAndChips() {
 	c.search("")
 
@@ -645,7 +658,11 @@ func (c *checker) flagsAndChips() {
 	c.click(".grid .tile")
 	chip := c.eval(`document.querySelector('#zoom .printing')?.innerText.trim() || ''`)
 	name := c.eval(`document.querySelector('#zoom .printing')?.title || ''`)
-	c.expect("set chip shows the set code", chip != "" && len(chip) < len(name), chip+" / "+name)
+	c.expect(
+		"set row spells out the set name",
+		chip != "" && strings.HasPrefix(name, chip),
+		chip+" / "+name,
+	)
 }
 
 // activeRow returns how the marked row of a facet looks: its label, the
@@ -712,4 +729,75 @@ func (c *checker) redemption() {
 	)
 	c.expect("a Redemption chip has the house icon", strings.Contains(icons, "Redemption"), icons)
 	c.shot("redemption")
+}
+
+// zoomCard returns the ID of the card in the card view.
+func (c *checker) zoomCard() string {
+	return c.eval(`document.getElementById('zoom')?.dataset.card || ''`)
+}
+
+// arrowSteps checks that the arrow keys in the card view open the next and
+// the previous result.
+func (c *checker) arrowSteps() {
+	c.search("")
+	ids := c.eval(
+		`[...document.querySelectorAll('.grid .tile')].slice(0, 2).map(t => t.dataset.id).join(' ')`,
+	)
+	c.click(".grid .tile")
+	c.must(chromedp.Run(c.ctx, chromedp.KeyEvent(kb.ArrowRight)))
+	c.wait(900 * time.Millisecond)
+	next := c.zoomCard()
+	c.must(chromedp.Run(c.ctx, chromedp.KeyEvent(kb.ArrowLeft)))
+	c.wait(900 * time.Millisecond)
+	back := c.zoomCard()
+	c.expect(
+		"the arrow keys step through the results",
+		c.zoomOpen() && ids == back+" "+next,
+		ids+" / "+back+" "+next,
+	)
+	c.must(chromedp.Run(c.ctx, chromedp.KeyEvent("\x1b")))
+	c.wait(600 * time.Millisecond)
+	c.expect("one Esc closes the stepped card view", !c.zoomOpen(), c.eval(`location.search`))
+}
+
+// scrolledHeader checks that the phone header is one line after a scroll:
+// no site name, and the menu button next to the search bar.
+func (c *checker) scrolledHeader() {
+	c.search("")
+	c.eval(`(() => { window.scrollTo(0, 900); return '' })()`)
+	c.wait(400 * time.Millisecond)
+	got := c.eval(
+		`(() => { const b = document.querySelector('.brand'); const q = document.getElementById('q').getBoundingClientRect(); const m = document.getElementById('menu').getBoundingClientRect(); return (b.offsetParent === null ? 'hidden' : 'shown') + ' ' + (Math.abs((q.top + q.bottom) / 2 - (m.top + m.bottom) / 2) < 6 ? 'inline' : 'apart') })()`,
+	)
+	c.expect("scrolled phone header is one line", got == "hidden inline", got)
+	c.shot("scrolled")
+	c.eval(`(() => { window.scrollTo(0, 0); return '' })()`)
+	c.wait(400 * time.Millisecond)
+	got = c.eval(`document.querySelector('.brand').offsetParent === null ? 'hidden' : 'shown'`)
+	c.expect("phone header at the top shows the site name", got == "shown", got)
+}
+
+// facetSort checks that a click on a facet heading changes the order of
+// its values, and that a reload keeps the order.
+func (c *checker) facetSort() {
+	c.search("")
+	head := `[...document.querySelectorAll('.facet')].find(s => s.dataset.facet === 'Type')`
+	state := func() string {
+		return c.eval(
+			`(() => { const s = ` + head + `; return s.querySelector('.facet-sort').dataset.mode + ' ' + [...s.querySelectorAll('.bars .label')].map(l => l.innerText.trim()).join(',') })()`,
+		)
+	}
+	before := state()
+	c.jsClick(`.facet[data-facet="Type"] .facet-sort`)
+	c.jsClick(`.facet[data-facet="Type"] .facet-sort`)
+	after := state()
+	c.expect(
+		"a heading click sorts the values Z to A",
+		strings.HasPrefix(before, "natural ") && strings.HasPrefix(after, "ralpha Upgrade,"),
+		before+" / "+after,
+	)
+	c.search("")
+	kept := state()
+	c.expect("a reload keeps the order", kept == after, kept)
+	c.eval(`(() => { localStorage.removeItem('kfsearch.facetsort'); return '' })()`)
 }

@@ -7,7 +7,7 @@ templ page(title, description string, v PageView, live bool) {
 	<html lang="en" data-size={ SizeData() } style={ TileStyle() }>
 		<head>
 			<meta charset="utf-8"/>
-			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 			if v.NoIndex() {
 				<meta name="robots" content="noindex, nofollow"/>
 			}
@@ -39,7 +39,15 @@ templ page(title, description string, v PageView, live bool) {
 			<meta property="og:site_name" content="keyforge.cards"/>
 			<meta name="theme-color" content="#2b1d33"/>
 			<link rel="icon" type="image/svg+xml" href={ Asset("img/favicon.svg") }/>
+			<link rel="manifest" href="/manifest.webmanifest"/>
+			<link rel="apple-touch-icon" href={ Asset("img/apple-touch-icon.png") }/>
+			<meta name="mobile-web-app-capable" content="yes"/>
+			<meta name="apple-mobile-web-app-capable" content="yes"/>
+			<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+			<meta name="apple-mobile-web-app-title" content="KF Gallery"/>
 			<link rel="preload" href="/static/font/TeutonFett-Regular.woff" as="font" type="font/woff" crossorigin/>
+			<script src={ Asset("js/theme.js") }></script>
+			<link rel="stylesheet" href={ Asset("css/theme.css") }/>
 			<link rel="stylesheet" href={ Asset("css/app.css") }/>
 			<script src={ Asset("js/text.js") } defer></script>
 			<script src={ Asset("js/search.js") } defer></script>
@@ -83,6 +91,11 @@ templ page(title, description string, v PageView, live bool) {
 							<span class="mark">?</span>
 							<span class="label">Query syntax</span>
 						</a>
+						<label class="theme-picker" title="Theme">
+							@paletteIcon()
+							<span class="label">Theme</span>
+							<select data-theme-picker aria-label="Theme"></select>
+						</label>
 					</div>
 				</nav>
 			</header>
@@ -130,7 +143,7 @@ templ SearchBar(v PageView, live bool) {
 				name="q"
 				type="search"
 				value={ v.Query }
-				placeholder={ placeholder }
+				placeholder={ v.Placeholder() }
 				autocomplete="off"
 				autocapitalize="off"
 				spellcheck="false"
@@ -195,4 +208,14 @@ templ FeedbackDialog() {
 			</div>
 		</form>
 	</div>
+}
+
+// paletteIcon is the icon of the theme picker.
+templ paletteIcon() {
+	<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"></path>
+		<circle cx="7.5" cy="11" r="1.2"></circle>
+		<circle cx="10.5" cy="7" r="1.2"></circle>
+		<circle cx="15" cy="7.5" r="1.2"></circle>
+	</svg>
 }

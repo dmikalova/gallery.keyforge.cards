@@ -32,6 +32,8 @@ func TestTextParts(t *testing.T) {
 		{"This creature gains, \"Fight/Reap: Archive it.\"", []string{"Fight/Reap:"}},
 		{"It gains elusive. Reap something: no", nil},
 		{"Destroy a creature. Destroyed: Purge it.", []string{"Destroyed:"}},
+		{"{tide} Play: Raise the tide.", []string{"Play:"}},
+		{"It gains, ‘Destroyed: Draw a card.’", []string{"Destroyed:"}},
 	}
 	for _, c := range cases {
 		parts := TextParts(c.line)

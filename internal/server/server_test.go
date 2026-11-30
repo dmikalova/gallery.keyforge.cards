@@ -14,6 +14,7 @@ import (
 	"github.com/dmikalova/keyforge-gallery/internal/catalog"
 	"github.com/dmikalova/keyforge-gallery/internal/feedback"
 	"github.com/dmikalova/keyforge-gallery/internal/fixture"
+	"github.com/dmikalova/keyforge-gallery/internal/web"
 )
 
 func handler(t *testing.T) http.Handler {
@@ -53,9 +54,9 @@ func TestPageShowsResultsAndFacets(t *testing.T) {
 		`data-signals="{&#34;q&#34;:&#34;house:brobnar&#34;}"`,
 		`class="tile"`,
 		`ageofascension/001.webp`,
-		` House</h2>`,
-		`Power</h2>`,
-		`Æmber</h2>`,
+		` House</button></h2>`,
+		`Power</button></h2>`,
+		`Æmber</button></h2>`,
 		`stat/aember.webp`,
 		`id="sentinel"`,
 	} {
@@ -316,5 +317,68 @@ func TestRobots(t *testing.T) {
 
 	if !strings.Contains(page, `rel="nofollow"`) {
 		t.Error("the facet links have no nofollow")
+	}
+}
+
+func TestSearchBarShowsOneExample(t *testing.T) {
+	body := get(t, handler(t), "/").Body.String()
+	if want := `placeholder="Try ` + web.Example(42) + `"`; !strings.Contains(
+		body,
+		want,
+	) {
+		t.Errorf("page has no %s", want)
+	}
+}
+
+func TestEveryExampleIsAQuery(t *testing.T) {
+	ds, err := fixture.Dataset()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src, err := catalog.NewStatic(ds)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for i := range web.ExampleCount() {
+		q := web.Example(uint64(i))
+		if _, err := src.Engine().Search(q); err != nil {
+			t.Errorf("example %q: %v", q, err)
+		}
+	}
+}
+
+func TestManifestMakesAnInstallableApp(t *testing.T) {
+	w := get(t, handler(t), "/manifest.webmanifest")
+	if ct := w.Header().Get("Content-Type"); ct != "application/manifest+json" {
+		t.Errorf("content type = %q", ct)
+	}
+
+	var m struct {
+		Display string `json:"display"`
+		Icons   []struct {
+			Src string `json:"src"`
+		} `json:"icons"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &m); err != nil {
+		t.Fatal(err)
+	}
+
+	if m.Display != "fullscreen" || len(m.Icons) == 0 {
+		t.Errorf("manifest = %+v", m)
+	}
+
+	for _, i := range m.Icons {
+		if got := get(t, handler(t), i.Src).Code; got != http.StatusOK {
+			t.Errorf("icon %s: status %d", i.Src, got)
+		}
+	}
+
+	if body := get(t, handler(t), "/").Body.String(); !strings.Contains(
+		body,
+		`<link rel="manifest" href="/manifest.webmanifest">`,
+	) {
+		t.Error("page has no manifest link")
 	}
 }

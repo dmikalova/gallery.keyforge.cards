@@ -63,7 +63,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /card", s.cardView)
 	mux.HandleFunc("GET /card/{id}", s.cardPage)
 	mux.HandleFunc("GET /syntax", func(w http.ResponseWriter, r *http.Request) {
-		s.render(w, r, web.SyntaxPage(s.feedback.Enabled()))
+		s.render(w, r, web.SyntaxPage(s.feedback.Enabled(), web.Example(s.seed())))
 	})
 	// The syntax modal loads the same text from here.
 	mux.HandleFunc("GET /syntax/content", func(w http.ResponseWriter, r *http.Request) {
@@ -75,6 +75,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /icons/{path...}", newIconProxy(IconOrigin))
 	mux.HandleFunc("GET /health", s.health)
 	mux.HandleFunc("GET /robots.txt", web.RobotsHandler)
+	mux.HandleFunc("GET /manifest.webmanifest", web.ManifestHandler)
 
 	return limit(compress.Wrap(securityHeaders(mux), compress.Default))
 }
@@ -132,6 +133,7 @@ func (s *Server) searchPage(w http.ResponseWriter, r *http.Request, c *card.Card
 		Missing:  s.src.Missing(),
 		Complete: web.CompleteJSON(e.Completions()),
 		Feedback: s.feedback.Enabled(),
+		Example:  web.Example(s.seed()),
 	}
 
 	if c != nil {

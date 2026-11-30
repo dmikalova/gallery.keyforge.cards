@@ -4,16 +4,15 @@
   font-display: swap;
 }
 
+/* The theme (theme.css, from mklv-ui) sets the color roles, such as
+   --primary and --surface. This file maps them to the parts of the page.
+   The clear button of the search bar is red in every theme. */
 :root {
-  --primary: #f5a623;
-  --primary-dark: #d48806;
-  --surface: #2b1d33;
-  --card: #3d2b47;
-  --on-surface: #f5f5f5;
-  --muted: #bcafc6;
-  --error: #ff8a80;
+  --primary-dark: color-mix(in srgb, var(--primary) 80%, black);
+  --card: var(--surface-container-high);
+  --muted: var(--on-surface-variant);
+  --clear: #ff5252;
   --radius: 10px;
-  color-scheme: dark;
 }
 
 * {
@@ -63,7 +62,7 @@ button,
 button.primary {
   background: var(--primary);
   border-color: var(--primary);
-  color: var(--surface);
+  color: var(--on-primary);
   font-weight: 600;
 }
 
@@ -92,7 +91,10 @@ code {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 16px;
+  /* In the installed app the page runs under the status bar and around
+     the notch (viewport-fit=cover), so the header keeps clear of them. */
+  padding: max(0.75rem, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0.75rem
+    max(16px, env(safe-area-inset-left));
   border-bottom: 1px solid var(--card);
   background: var(--surface);
 }
@@ -149,6 +151,21 @@ code {
 
 .qwrap input:focus {
   outline: 2px solid var(--primary);
+}
+
+/* The clear button of the search bar: a red X, clear of the rounded edge. */
+.qwrap input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0 0.1rem 0 0.5rem;
+  background-color: var(--clear);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  cursor: pointer;
 }
 
 .qerror {
@@ -398,6 +415,9 @@ main {
   padding: 0.1rem 0.3rem;
   text-decoration: none;
   border-radius: 4px;
+  /* A long press excludes the value, so it opens no link menu. */
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 /* A hover mark needs a mouse or a trackpad: a tap on a phone leaves the
@@ -624,39 +644,68 @@ html:has(.syntax-modal:not([hidden])) {
   margin-top: 0.35rem;
 }
 
+/* The set list: one row for each printing, and the row of all sets last.
+   An eye marks the shown row. The funnel at the right filters on the set. */
 .printings {
   list-style: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
+  flex-direction: column;
+  gap: 0.15rem;
 }
 
-.printing {
-  position: relative;
-  display: inline-flex;
+.printing,
+.all-sets-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
   gap: 0.4rem;
   align-items: center;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  border: 1px solid var(--muted);
-  background: var(--card);
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  background: none;
   color: var(--on-surface);
+  text-align: left;
   cursor: pointer;
 }
 
-.printing.active {
-  border-color: var(--primary);
+.printing .eye,
+.all-sets-toggle .eye {
+  flex: none;
+  visibility: hidden;
+  color: var(--primary);
 }
 
-.flavor {
-  margin-top: 0.5rem;
+.printing.active,
+.all-sets-toggle[aria-expanded="true"] {
+  border-color: var(--primary);
+  background: var(--card);
+}
+
+.printing.active .eye,
+.all-sets-toggle[aria-expanded="true"] .eye {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .printing:hover,
+  .all-sets-toggle:hover {
+    background: var(--card);
+  }
+}
+
+.set-name {
+  min-width: 0;
+}
+
+/* The flavor text is in the card text box, a blank line after the text. */
+.zoom-text .flavor {
   font-style: italic;
   color: var(--muted);
 }
 
-.flavor:empty,
-.flavor[hidden] {
-  display: none;
+.zoom-text p + .flavor {
+  margin-top: 1.4em;
 }
 
 /* Card names in the card text and the flavor text open that card. */
@@ -749,6 +798,21 @@ html:has(.syntax-modal:not([hidden])) {
 
   .brand {
     margin-right: auto;
+  }
+
+  /* After a scroll down the header is one line: the search bar and the
+     menu button (search.js sets html.scrolled). */
+  html.scrolled .top .brand {
+    display: none;
+  }
+
+  html.scrolled .top .query {
+    flex: 1 1 0;
+    order: 0;
+  }
+
+  html.scrolled .top .actions {
+    order: 1;
   }
 
   /* The count and the slider sit in one row above the facets, and the
@@ -961,17 +1025,6 @@ html:has(.syntax-modal:not([hidden])) {
   }
 }
 
-/* The artist of the shown printing, under the sets. */
-.artist {
-  margin: 0.5rem 0 0;
-  font-size: 0.9rem;
-}
-
-.artist-label {
-  margin-right: 0.5rem;
-  color: var(--muted);
-}
-
 /* A value in the card view is a filter button: it reads as text, and a
    hover or a mark shows that a click filters on it. */
 .zoom dd.filters {
@@ -1025,7 +1078,7 @@ html:has(.syntax-modal:not([hidden])) {
 }
 
 .printings li {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.15rem;
 }
@@ -1079,19 +1132,6 @@ html:has(.syntax-modal:not([hidden])) {
 }
 
 /* The side-by-side view of every printing. */
-.all-sets-toggle {
-  margin-top: 0.5rem;
-  padding: 0.2rem 0.7rem;
-  border-radius: 999px;
-  border: 1px solid var(--muted);
-  background: transparent;
-  color: var(--on-surface);
-  cursor: pointer;
-}
-
-.all-sets-toggle[aria-expanded="true"] {
-  border-color: var(--primary);
-}
 
 .all-sets {
   display: grid;
@@ -1133,7 +1173,7 @@ html:has(.syntax-modal:not([hidden])) {
 }
 
 mark.diff {
-  background: rgb(245 166 35 / 30%);
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
   color: inherit;
   border-radius: 3px;
   padding: 0 0.1rem;
@@ -1199,4 +1239,123 @@ mark.diff {
   line-height: 1.2;
   color: var(--muted);
   border: 1px solid currentColor;
+}
+
+/* The middle dot between the values of a card view row. */
+.zoom dd.filters .sep {
+  color: var(--muted);
+}
+
+/* The power of a creature, as on the card frame: a white number on the red
+   eight-point badge. */
+.power-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  margin: -0.25em 0;
+  background: url("../img/power.svg") center / contain no-repeat;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.95em;
+  line-height: 1;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 60%);
+}
+
+/* A facet heading is a button that changes the order of the values. The
+   mark at the right shows the order (search.js sets data-mode). */
+.facet-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.facet-sort::after {
+  margin-left: auto;
+  padding: 0 0.3rem;
+  font-size: 0.7rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.facet-sort[data-mode="natural"]::after {
+  content: "≡";
+  font-size: 0.9rem;
+}
+
+.facet-sort[data-mode="alpha"]::after {
+  content: "A→Z";
+}
+
+.facet-sort[data-mode="ralpha"]::after {
+  content: "Z→A";
+}
+
+.facet-sort[data-mode="count"]::after {
+  content: "9→1";
+}
+
+.facet-sort[data-mode="rcount"]::after {
+  content: "1→9";
+}
+
+@media (hover: hover) {
+  .facet-sort:hover {
+    color: var(--on-surface);
+  }
+}
+
+/* The theme picker in the header menu. On a desk it is a palette icon and a
+   small list; in the phone menu it is a row with its label. The script of
+   theme.js fills the list, so the picker hides while the list is empty. */
+.theme-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+.theme-picker:has(select:empty) {
+  display: none;
+}
+
+.theme-picker .label {
+  display: none;
+}
+
+.theme-picker select {
+  max-width: 9rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--on-surface);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 720px) {
+  .menu-items .theme-picker {
+    padding: 0.35rem 0.7rem;
+  }
+
+  .menu-items .theme-picker .label {
+    display: inline;
+  }
+
+  .menu-items .theme-picker select {
+    margin-left: auto;
+  }
 }

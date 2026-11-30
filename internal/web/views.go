@@ -51,6 +51,10 @@ type FacetGroup struct {
 	// More are the values after the first ones. The page shows them in a
 	// closed list.
 	More []FacetLink
+	// Sort is the default order of the values in the page: "natural" (the
+	// server order: houses by name, sets by release, numbers) or "count".
+	// search.js lets the user change it.
+	Sort string
 }
 
 // FacetLink is one facet value.
@@ -71,6 +75,8 @@ type FacetLink struct {
 	Percent int
 	// Icon is the icon of the value, or the zero Icon.
 	Icon Icon
+	// Order is the place of the value in the server order of its facet.
+	Order int
 }
 
 // Results is the part of the search page that a new query replaces: the
@@ -102,6 +108,9 @@ type PageView struct {
 	Meta *PageMeta
 	// Feedback is true when the feedback form can send.
 	Feedback bool
+	// Example is the one-term query that the empty search bar shows as a
+	// hint. The server picks one at random for each page load.
+	Example string
 }
 
 // Signals returns the Datastar signals of the page: the query text.
@@ -193,7 +202,7 @@ func NewFacets(e *search.Engine, q string, f search.Facets) []FacetGroup {
 			}
 		}
 
-		g := FacetGroup{Name: name, Icon: StatIcon(name)}
+		g := FacetGroup{Name: name, Icon: StatIcon(name), Sort: facetSort(field)}
 		top := 0
 
 		for _, c := range counts {
@@ -211,6 +220,7 @@ func NewFacets(e *search.Engine, q string, f search.Facets) []FacetGroup {
 				URL:      SearchURL(e.Toggle(q, c.Term)),
 				Percent:  c.N * 100 / max(top, 1),
 				Icon:     facetIcon(name, c.Key, c.Label),
+				Order:    i,
 			}
 			if state != search.StateNone {
 				l.URL = SearchURL(without)
@@ -239,6 +249,7 @@ func NewFacets(e *search.Engine, q string, f search.Facets) []FacetGroup {
 		group("Power", "power", f.Power, false),
 		group("Armor", "armor", f.Armor, false),
 		group("Æmber", "aember", f.Aember, false),
+		group("Enhance", "enhance", f.Enhance, false),
 		group("Keyword", "keyword", f.Keywords, false),
 		group("Ability", "ability", f.Abilities, false),
 		group("Flags", "is", f.Flags, false),
@@ -291,6 +302,8 @@ type Field struct {
 	Icon         Icon
 	Term         string
 	State        search.FilterState
+	// Badge shows the value in the power badge of the card frame.
+	Badge bool
 }
 
 // Active reports whether the query filters on the value.
@@ -304,7 +317,9 @@ type PrintView struct {
 	Index int
 	// Label is the set code and the number: "WoE 193". Name is the full set
 	// name and the number, for the tooltip.
-	Label   string
+	Label string
+	// Full is the full set name and the number: "Winds of Exchange 193".
+	Full    string
 	Name    string
 	SetIcon Icon
 	Image   string
@@ -364,7 +379,7 @@ type SetNames func(slug string) (code, name string)
 
 // NewCardView makes the card view. setNames gives the code and the full name
 // of a set, and find gives the other cards of the mentions and the threads.
-// The set chips show the code: the card view is narrow.
+// The set list spells out the set names.
 func NewCardView(
 	c *card.Card, shown int, labels search.Labels, setNames SetNames, find Lookup,
 ) CardView {
@@ -412,7 +427,7 @@ func NewCardView(
 
 		v.Stats = append(
 			v.Stats,
-			Field{Label: "Power", Value: c.Power.String(), Icon: StatIcon("Power"), Term: power},
+			Field{Label: "Power", Value: c.Power.String(), Badge: true, Term: power},
 			Field{
 				Label: "Armor", Value: strconv.Itoa(c.Armor), Icon: StatIcon("Armor"),
 				Term: "armor=" + strconv.Itoa(c.Armor),
@@ -434,6 +449,7 @@ func NewCardView(
 		v.Sets = append(v.Sets, PrintView{
 			Index:   i,
 			Label:   code + " " + p.Number,
+			Full:    name + " " + p.Number,
 			Name:    name + " " + p.Number,
 			SetIcon: SetIcon(p.Set, name),
 			Image:   catalog.ImageURL(p.Image),
@@ -478,19 +494,8 @@ func NewCardView(
 		}
 	}
 
-	for _, rel := range c.Related {
-		rv := RelatedView{Label: rel.Label}
+	v.Related = relatedViews(c, find)
 
-		for _, id := range rel.Cards {
-			if o := find(id); o != nil && o.ID != c.ID {
-				rv.Cards = append(rv.Cards, RelatedCard{ID: o.ID, Title: o.Title, Image: thumb(o)})
-			}
-		}
-
-		if len(rv.Cards) > 0 {
-			v.Related = append(v.Related, rv)
-		}
-	}
 	return v
 }
 
@@ -652,8 +657,31 @@ func FirstCount(at, total int) int {
 	return min(n, total)
 }
 
-// placeholder is the hint in the empty search bar.
-const placeholder = "Search cards: h:brobnar p>=5 or k:elusive"
+// examples are the one-term queries that the empty search bar shows as a
+// hint, one at random on each page load.
+var examples = []string{
+	"house:dis", "h:brobnar", "power>=5", "p:x", "k:elusive", "k:assault>=2", "t:artifact",
+	"tr:knight", "ab:reap", "a>=2", "ar>=1", "s:wc", "r:rare", "x:steal", "fl:smash",
+	"en:capture>=1", "is:gigantic", "n:anthony",
+}
+
+// ExampleCount returns the number of example queries.
+func ExampleCount() int { return len(examples) }
+
+// Example returns one example query for the seed.
+func Example(seed uint64) string {
+	return examples[seed%uint64(len(examples))]
+}
+
+// Placeholder returns the hint in the empty search bar: the page's example
+// query.
+func (v PageView) Placeholder() string {
+	if v.Example == "" {
+		return "Search cards"
+	}
+
+	return "Try " + v.Example
+}
 
 func toggleTitle(c FacetLink) string {
 	switch {
@@ -663,7 +691,7 @@ func toggleTitle(c FacetLink) string {
 		return "Remove the exclusion of " + c.Label
 	}
 
-	return "Add " + c.Term
+	return "Add " + c.Term + " (Alt-click or long press to exclude)"
 }
 
 func itoa(n int) string {
@@ -775,6 +803,10 @@ func ArtistTerm(name string) string {
 // press), the open card, and its shown printing.
 const filterAction = "@get(window.kfsearch.filterURL(el, evt))"
 
+// facetAction is the Datastar action of a facet value. The script builds
+// the URL: the term, negated for an Alt-click or a long press.
+const facetAction = "@get(window.kfsearch.facetURL(el, evt))"
+
 // filterTitle is the tooltip of a card view filter button.
 func filterTitle(f Field) string {
 	switch f.State {
@@ -869,4 +901,74 @@ func artFrom(c *card.Card, p card.Printing) string {
 	}
 
 	return ""
+}
+
+// relationRank is the precedence of a thread of related cards: a card that
+// is in more than one thread shows only in the thread with the lowest rank.
+// "Always together" comes first and "Mentioned by" last.
+func relationRank(label string) int {
+	switch label {
+	case "Always together":
+		return 0
+	case "Sometimes with":
+		return 2
+	case "Mentioned by":
+		return 3
+	}
+
+	return 1
+}
+
+// relatedViews returns the threads of related cards of the card view. Each
+// card shows one time, in its thread of the highest precedence
+// (relationRank). The dataset keeps every thread; only the view drops the
+// repeats.
+func relatedViews(c *card.Card, find Lookup) []RelatedView {
+	best := map[string]int{}
+
+	for _, rel := range c.Related {
+		for _, id := range rel.Cards {
+			if r, ok := best[id]; !ok || relationRank(rel.Label) < r {
+				best[id] = relationRank(rel.Label)
+			}
+		}
+	}
+
+	var out []RelatedView
+
+	shown := map[string]bool{}
+
+	for _, rel := range c.Related {
+		rv := RelatedView{Label: rel.Label}
+
+		for _, id := range rel.Cards {
+			if shown[id] || best[id] != relationRank(rel.Label) {
+				continue
+			}
+
+			if o := find(id); o != nil && o.ID != c.ID {
+				shown[id] = true
+				rv.Cards = append(rv.Cards, RelatedCard{ID: o.ID, Title: o.Title, Image: thumb(o)})
+			}
+		}
+
+		if len(rv.Cards) > 0 {
+			out = append(out, rv)
+		}
+	}
+
+	return out
+}
+
+// facetSort returns the default order of a facet's values in the page.
+// The houses (by name, Other last), the types, the sets (by release), the
+// numbers, the rarities, and the enhance icons keep the server order. The
+// rest are by count.
+func facetSort(field string) string {
+	switch field {
+	case "house", "type", "set", "power", "armor", "aember", "rarity", "enhance":
+		return "natural"
+	}
+
+	return "count"
 }

@@ -72,4 +72,6 @@ keyforge-data todo. The vocabulary is in [../CONTEXT.md](../CONTEXT.md).
 - The artist field (after the OCR pass in keyforge-data).
 - Card ratings as a new numeric field.
 - A table view and CSV export.
-- Theme support.
+- [x] Theme support: the keyforge.cards themes of mklv-ui, picked in the header
+  menu.
+- [x] Install the site as a full-screen app (the web app manifest).
