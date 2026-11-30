@@ -168,11 +168,32 @@ code {
   cursor: pointer;
 }
 
+/* Under the search bar, the query error and the completion list float over
+   the page, so they move nothing. The error comes first. */
+.qdrop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.qdrop > * {
+  pointer-events: auto;
+}
+
 .qerror {
-  flex-basis: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--error);
+  border-radius: var(--radius);
+  background: var(--card);
   color: var(--error);
   font-size: 0.85rem;
-  min-height: 0;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 40%);
 }
 
 .qerror:empty {
@@ -838,11 +859,6 @@ html:has(.syntax-modal:not([hidden])) {
 
 /* The autocomplete list of the search bar. */
 .ac {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  z-index: 30;
   max-height: min(60vh, 26rem);
   overflow-y: auto;
   list-style: none;

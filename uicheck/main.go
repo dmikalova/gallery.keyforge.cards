@@ -113,6 +113,7 @@ func run(base, out string, w width) bool {
 	c.cardPage()
 	c.arrowSteps()
 	c.facetSort()
+	c.errorFloats()
 
 	if w.mobile {
 		c.cardViewHoldsScroll()
@@ -800,4 +801,23 @@ func (c *checker) facetSort() {
 	kept := state()
 	c.expect("a reload keeps the order", kept == after, kept)
 	c.eval(`(() => { localStorage.removeItem('kfsearch.facetsort'); return '' })()`)
+}
+
+// errorFloats checks that a query error shows under the search bar and
+// moves nothing on the page.
+func (c *checker) errorFloats() {
+	c.search("")
+	pos := func() string {
+		return c.eval(
+			`(() => { const r = document.getElementById('results').getBoundingClientRect(); const q = document.getElementById('q').getBoundingClientRect(); return Math.round(q.top) + ',' + Math.round(r.top) })()`,
+		)
+	}
+	before := pos()
+	c.typeQuery("enhance:")
+	c.wait(600 * time.Millisecond)
+	msg := c.eval(`document.getElementById('qerror')?.innerText.trim() || ''`)
+	after := pos()
+	c.expect("a query error shows", msg != "", msg)
+	c.expect("a query error moves nothing", before == after, before+" then "+after)
+	c.shot("query-error")
 }
