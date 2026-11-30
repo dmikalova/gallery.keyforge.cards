@@ -11,9 +11,9 @@ import (
 
 	"github.com/dmikalova/keyforge-data/card"
 
-	"github.com/dmikalova/gallery.keyforge.cards/internal/catalog"
-	"github.com/dmikalova/gallery.keyforge.cards/internal/feedback"
-	"github.com/dmikalova/gallery.keyforge.cards/internal/fixture"
+	"github.com/dmikalova/keyforge-gallery/internal/catalog"
+	"github.com/dmikalova/keyforge-gallery/internal/feedback"
+	"github.com/dmikalova/keyforge-gallery/internal/fixture"
 )
 
 func handler(t *testing.T) http.Handler {

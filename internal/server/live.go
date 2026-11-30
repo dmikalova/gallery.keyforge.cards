@@ -10,8 +10,8 @@ import (
 	"github.com/dmikalova/keyforge-data/card"
 	"github.com/starfederation/datastar-go/datastar"
 
-	"github.com/dmikalova/gallery.keyforge.cards/internal/search"
-	"github.com/dmikalova/gallery.keyforge.cards/internal/web"
+	"github.com/dmikalova/keyforge-gallery/internal/search"
+	"github.com/dmikalova/keyforge-gallery/internal/web"
 )
 
 // barSignals are the Datastar signals of the search bar: the query text.

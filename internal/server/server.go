@@ -16,10 +16,10 @@ import (
 	"github.com/dmikalova/keyforge-data/query"
 	"github.com/starfederation/datastar-go/datastar"
 
-	"github.com/dmikalova/gallery.keyforge.cards/internal/catalog"
-	"github.com/dmikalova/gallery.keyforge.cards/internal/feedback"
-	"github.com/dmikalova/gallery.keyforge.cards/internal/search"
-	"github.com/dmikalova/gallery.keyforge.cards/internal/web"
+	"github.com/dmikalova/keyforge-gallery/internal/catalog"
+	"github.com/dmikalova/keyforge-gallery/internal/feedback"
+	"github.com/dmikalova/keyforge-gallery/internal/search"
+	"github.com/dmikalova/keyforge-gallery/internal/web"
 )
 
 // maxQuery is the longest query that the server reads.

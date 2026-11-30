@@ -5,7 +5,7 @@ keyforge-data todo. The vocabulary is in [../CONTEXT.md](../CONTEXT.md).
 
 ## Setup
 
-- [x] Add `go.mod` (`github.com/dmikalova/gallery.keyforge.cards`),
+- [x] Add `go.mod` (`github.com/dmikalova/keyforge-gallery`),
   `mklv.config.json` (`kind: cloudrun`), `lefthook.jsonc`, `paseo.json`,
   `AGENTS.md`, the Dockerfile, and the magefiles with the project-standards
   `ci` import.

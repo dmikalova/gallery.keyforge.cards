@@ -3,8 +3,8 @@ package web
 import (
 	"testing"
 
-	"github.com/dmikalova/gallery.keyforge.cards/internal/fixture"
-	"github.com/dmikalova/gallery.keyforge.cards/internal/search"
+	"github.com/dmikalova/keyforge-gallery/internal/fixture"
+	"github.com/dmikalova/keyforge-gallery/internal/search"
 )
 
 func TestFacetsMarkFilters(t *testing.T) {

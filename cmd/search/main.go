@@ -12,10 +12,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/dmikalova/gallery.keyforge.cards/internal/catalog"
-	"github.com/dmikalova/gallery.keyforge.cards/internal/feedback"
-	"github.com/dmikalova/gallery.keyforge.cards/internal/fixture"
-	"github.com/dmikalova/gallery.keyforge.cards/internal/server"
+	"github.com/dmikalova/keyforge-gallery/internal/catalog"
+	"github.com/dmikalova/keyforge-gallery/internal/feedback"
+	"github.com/dmikalova/keyforge-gallery/internal/fixture"
+	"github.com/dmikalova/keyforge-gallery/internal/server"
 )
 
 const (

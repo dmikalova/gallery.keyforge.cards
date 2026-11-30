@@ -1,4 +1,4 @@
-module github.com/dmikalova/gallery.keyforge.cards
+module github.com/dmikalova/keyforge-gallery
 
 go 1.27.2
 

@@ -6,7 +6,7 @@ import (
 
 	"github.com/dmikalova/keyforge-data/card"
 
-	"github.com/dmikalova/gallery.keyforge.cards/internal/fixture"
+	"github.com/dmikalova/keyforge-gallery/internal/fixture"
 )
 
 func TestTerms(t *testing.T) {

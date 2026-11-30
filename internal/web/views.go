@@ -11,8 +11,8 @@ import (
 	"github.com/a-h/templ"
 	"github.com/dmikalova/keyforge-data/card"
 
-	"github.com/dmikalova/gallery.keyforge.cards/internal/catalog"
-	"github.com/dmikalova/gallery.keyforge.cards/internal/search"
+	"github.com/dmikalova/keyforge-gallery/internal/catalog"
+	"github.com/dmikalova/keyforge-gallery/internal/search"
 )
 
 // BatchSize is the number of results in one batch (ADR 0002).

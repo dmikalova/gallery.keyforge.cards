@@ -1,4 +1,4 @@
-# gallery.keyforge.cards
+# keyforge-gallery
 
 Conventions for this repository. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 The decisions are in [docs/adr](docs/adr). The work plan is in

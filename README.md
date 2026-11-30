@@ -1,4 +1,4 @@
-# gallery.keyforge.cards
+# keyforge-gallery
 
 The KeyForge card gallery at gallery.keyforge.cards.
 

@@ -1,4 +1,4 @@
-module github.com/dmikalova/gallery.keyforge.cards/uicheck
+module github.com/dmikalova/keyforge-gallery/uicheck
 
 go 1.27
 
