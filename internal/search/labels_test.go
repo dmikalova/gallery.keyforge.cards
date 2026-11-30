@@ -121,7 +121,8 @@ func TestNoteSearch(t *testing.T) {
 }
 
 // TestMarsFactions checks that h:mars finds the Elders printings too, that
-// h:elders finds only them, and that the facet puts Elders under Mars.
+// h:elders finds only them, and that the facet and the completions show
+// only Mars.
 func TestMarsFactions(t *testing.T) {
 	e := engine(t)
 
@@ -148,7 +149,13 @@ func TestMarsFactions(t *testing.T) {
 		order = append(order, c.Value)
 	}
 
-	if i := slices.Index(order, "mars"); i < 0 || i+1 >= len(order) || order[i+1] != "elders" {
-		t.Errorf("house facet = %v, want elders right after mars", order)
+	if !slices.Contains(order, "mars") || slices.Contains(order, "elders") {
+		t.Errorf("house facet = %v, want mars and no elders row", order)
+	}
+
+	for _, f := range e.Completions().Fields {
+		if f.Name == "house" && slices.Contains(f.Values, "elders") {
+			t.Errorf("house completions offer elders: %v", f.Values)
+		}
 	}
 }

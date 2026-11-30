@@ -19,8 +19,9 @@ templ page(title, description string, v PageView, live bool) {
 				<meta property="og:description" content={ v.Meta.Description }/>
 				if v.Meta.Image != "" {
 					<meta property="og:image" content={ v.Meta.Image }/>
-					<meta property="og:image:width" content="300"/>
-					<meta property="og:image:height" content="420"/>
+					<meta property="og:image:type" content="image/jpeg"/>
+					<meta property="og:image:width" content="1200"/>
+					<meta property="og:image:height" content="630"/>
 					<meta property="og:image:alt" content={ v.Meta.Title }/>
 				}
 				<meta name="twitter:card" content="summary_large_image"/>
@@ -35,6 +36,15 @@ templ page(title, description string, v PageView, live bool) {
 				<meta property="og:type" content="website"/>
 				<meta property="og:title" content={ title }/>
 				<meta property="og:description" content={ description }/>
+				if v.Collage != "" {
+					<meta property="og:image" content={ v.Collage }/>
+					<meta property="og:image:type" content="image/jpeg"/>
+					<meta property="og:image:width" content="1200"/>
+					<meta property="og:image:height" content="630"/>
+					<meta property="og:image:alt" content="KeyForge cards from the gallery"/>
+					<meta name="twitter:card" content="summary_large_image"/>
+					<meta name="twitter:image" content={ v.Collage }/>
+				}
 			}
 			<meta property="og:site_name" content="keyforge.cards"/>
 			<meta name="theme-color" content="#2b1d33"/>

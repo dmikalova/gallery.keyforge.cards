@@ -410,3 +410,31 @@ func TestCompletionsHaveEnhanceAndHouseIcons(t *testing.T) {
 		}
 	}
 }
+
+func TestPagesHaveAJPEGLinkPreview(t *testing.T) {
+	h := handler(t)
+
+	home := get(t, h, "/").Body.String()
+	for _, want := range []string{
+		`<meta property="og:image" content="https://example.com/og.jpg?seed=42">`,
+		`<meta property="og:image:type" content="image/jpeg">`,
+		`<meta property="og:image:width" content="1200">`,
+		`<meta name="twitter:card" content="summary_large_image">`,
+	} {
+		if !strings.Contains(home, want) {
+			t.Errorf("home page has no %s", want)
+		}
+	}
+
+	card := get(t, h, "/card/troll-brobnar").Body.String()
+	if want := `<meta property="og:image" content="https://example.com/card/troll-brobnar/og.jpg">`; !strings.Contains(
+		card,
+		want,
+	) {
+		t.Errorf("card page has no %s", want)
+	}
+
+	if code := get(t, h, "/card/no-such-card/og.jpg").Code; code != http.StatusNotFound {
+		t.Errorf("unknown card preview: status %d", code)
+	}
+}

@@ -380,8 +380,9 @@ func PrintHouse(c *card.Card, p *card.Printing) string {
 }
 
 // HouseParents maps a faction to its house: Elders and Ironyx Rebels are
-// Mars factions in Martian Civil War. h:mars finds their cards too, and
-// h:elders finds only the Elders cards.
+// Mars factions in Martian Civil War. The site shows them as Mars: h:mars
+// finds their cards, and the facet and the completions have only Mars.
+// h:elders still finds only the Elders cards.
 var HouseParents = map[string]string{"elders": "mars", "ironyxrebels": "mars"}
 
 // withParent returns the house, and its parent house if it has one.
@@ -393,8 +394,9 @@ func withParent(h string) []string {
 	return []string{h}
 }
 
-// parentOf returns the parent house of a faction, or the house itself.
-func parentOf(h string) string {
+// ParentHouse returns the house of a faction (Mars for Elders), or the house
+// itself.
+func ParentHouse(h string) string {
 	if p, ok := HouseParents[h]; ok {
 		return p
 	}

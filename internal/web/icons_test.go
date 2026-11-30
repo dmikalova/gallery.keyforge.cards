@@ -1,6 +1,7 @@
 package web
 
 import (
+	"path"
 	"slices"
 	"strings"
 	"testing"
@@ -134,5 +135,36 @@ func TestLinkParts(t *testing.T) {
 
 	if !parts[0].Bold || parts[0].Link != "" {
 		t.Errorf("the bold run changed: %+v", parts[0])
+	}
+}
+
+func TestIconPartsShowThePrintedIcons(t *testing.T) {
+	show := func(parts []TextPart) string {
+		var b strings.Builder
+		for _, p := range parts {
+			if p.Icon.URL != "" {
+				b.WriteString(
+					"[" + strings.TrimSuffix(path.Base(p.Icon.URL), path.Ext(p.Icon.URL)) + "]",
+				)
+			} else {
+				b.WriteString(p.Text)
+			}
+		}
+
+		return b.String()
+	}
+
+	for in, want := range map[string]string{
+		"Play: Gain 2 Æmber. Deal 3 damage to a creature.": "Play: Gain 2[aember]. Deal 3[damage] to a creature.",
+		"Enhance capture capture. Taunt.":                  "Enhance [capture][capture]. Taunt.",
+		"Enhance Æmber draw.":                              "Enhance [aember][draw].",
+		"Enhance Star Alliance.":                           "Enhance [staralliance].",
+		"Your opponent has no Æmber.":                      "Your opponent has no Æmber.",
+		"Enhance the creature.":                            "Enhance the creature.",
+		"{tide} Reap: Keys cost +1 Æmber.":                 "[tide] Reap: Keys cost +1[aember].",
+	} {
+		if got := show(IconParts([]TextPart{{Text: in}})); got != want {
+			t.Errorf("IconParts(%q) = %q, want %q", in, got, want)
+		}
 	}
 }

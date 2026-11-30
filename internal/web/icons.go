@@ -43,11 +43,28 @@ var (
 	)
 	rarityIcons = setOf("common", "uncommon", "rare", "special", "anomaly")
 	setIcons    = setOf(
-		"aemberskies", "ageofascension", "anomalyexpansion", "callofthearchons", "crucibleclash",
-		"darktidings", "discovery", "draconianmeasures", "grimreminders", "martiancivilwar",
-		"massmutation", "menagerie", "moremutation", "propheticvisions", "tokensofchange", "unchained2022",
-		"vaultmasters2023", "vaultmasters2024", "vaultmasters2025", "vaultmasters2026",
-		"windsofexchange", "worldscollide",
+		"aemberskies",
+		"ageofascension",
+		"anomalyexpansion",
+		"callofthearchons",
+		"crucibleclash",
+		"darktidings",
+		"discovery",
+		"draconianmeasures",
+		"grimreminders",
+		"martiancivilwar",
+		"massmutation",
+		"menagerie",
+		"moremutation",
+		"propheticvisions",
+		"tokensofchange",
+		"unchained2022",
+		"vaultmasters2023",
+		"vaultmasters2024",
+		"vaultmasters2025",
+		"vaultmasters2026",
+		"windsofexchange",
+		"worldscollide",
 	)
 	typeIcons = setOf("action", "artifact", "creature", "upgrade", "tokencreature")
 )
@@ -68,8 +85,8 @@ const (
 	otherIcon     = iconBase + "house/other.svg"
 )
 
-// subHouses are the factions that the house facet shows under a house:
-// Elders and Ironyx Rebels are Mars factions in Martian Civil War.
+// subHouses are the factions of a house: Elders and Ironyx Rebels are Mars
+// factions in Martian Civil War.
 var subHouses = search.HouseParents
 
 // HouseIcon returns the icon of a house slug, or the zero Icon.
@@ -274,19 +291,102 @@ var textIcons = map[string]Icon{
 	"{tide}": {URL: iconBase + "stat/tide.svg", Mask: true, Label: "Tide"},
 }
 
-// IconParts splits the plain runs of parts at the icon tokens of the card
-// text: "{tide}" becomes a run with the tide icon.
+// IconParts puts the icons of the printed card in the plain runs of parts:
+// "{tide}" becomes the tide icon, an amount of Æmber or damage ("2 Æmber",
+// "3 damage") becomes the number and the icon, and the Enhance list
+// ("Enhance capture capture.", "Enhance Dis.") becomes the bonus and house
+// icons.
 func IconParts(parts []TextPart) []TextPart {
 	var out []TextPart
 
 	for _, p := range parts {
-		if p.Bold || p.Link != "" || !strings.Contains(p.Text, "{") {
+		if p.Bold || p.Link != "" {
 			out = append(out, p)
 
 			continue
 		}
 
-		out = append(out, splitIcons(p.Text)...)
+		for _, q := range splitIcons(p.Text) {
+			if q.Icon.URL != "" {
+				out = append(out, q)
+
+				continue
+			}
+
+			out = append(out, printedIcons(q.Text)...)
+		}
+	}
+
+	return out
+}
+
+// printedRe finds the words that the printed card shows as icons: an
+// Enhance list, and an amount of Æmber or damage.
+var printedRe = regexp.MustCompile(
+	`\bEnhance ((?:(?:Æmber|capture|damage|draw|discard|Star Alliance|Ironyx Rebels|[A-Z][a-z]+) ?)+)\.` +
+		`|(\+?\b(?:\d+|X)) (Æmber|damage)\b`,
+)
+
+// printedIcons splits text at the words that the printed card shows as
+// icons.
+func printedIcons(text string) []TextPart {
+	var out []TextPart
+
+	last := 0
+
+	for _, m := range printedRe.FindAllStringSubmatchIndex(text, -1) {
+		var icons []TextPart
+
+		if m[2] >= 0 {
+			list := enhanceList(text[m[2]:m[3]])
+			if list == nil {
+				continue
+			}
+
+			icons = append(append([]TextPart{{Text: "Enhance "}}, list...), TextPart{Text: "."})
+		} else {
+			word := text[m[6]:m[7]]
+			kind := map[string]string{"Æmber": "aember", "damage": "damage"}[word]
+			icons = []TextPart{{Text: text[m[4]:m[5]]}, {Icon: EnhanceIcon(kind, word)}}
+		}
+
+		if m[0] > last {
+			out = append(out, TextPart{Text: text[last:m[0]]})
+		}
+
+		out = append(out, icons...)
+		last = m[1]
+	}
+
+	if last < len(text) {
+		out = append(out, TextPart{Text: text[last:]})
+	}
+
+	return out
+}
+
+// enhanceList returns the icons of an Enhance list such as "capture capture"
+// or "Star Alliance", or nil if a word is not a bonus icon or a house.
+func enhanceList(list string) []TextPart {
+	var out []TextPart
+
+	words := strings.Fields(list)
+	for i := 0; i < len(words); i++ {
+		key := strings.ToLower(words[i])
+		if key == "æmber" {
+			key = "aember"
+		}
+
+		if i+1 < len(words) && houseIcons[key+strings.ToLower(words[i+1])] {
+			key += strings.ToLower(words[i+1])
+			i++
+		}
+
+		if !enhanceIcons[key] && !houseIcons[key] {
+			return nil
+		}
+
+		out = append(out, TextPart{Icon: EnhanceIcon(key, capitalize(key))})
 	}
 
 	return out

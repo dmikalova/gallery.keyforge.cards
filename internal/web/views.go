@@ -77,9 +77,6 @@ type FacetLink struct {
 	Percent int
 	// Icon is the icon of the value, or the zero Icon.
 	Icon Icon
-	// Sub marks a faction under its house (Elders under Mars). The page
-	// indents it.
-	Sub bool
 	// Order is the place of the value in the server order of its facet.
 	Order int
 }
@@ -115,6 +112,9 @@ type PageView struct {
 	Meta *PageMeta
 	// Feedback is true when the feedback form can send.
 	Feedback bool
+	// Collage is the absolute URL of the link preview image of the page: a
+	// collage of cards (/og.jpg), or empty.
+	Collage string
 	// Example is the one-term query that the empty search bar shows as a
 	// hint. The server picks one at random for each page load.
 	Example string
@@ -228,7 +228,6 @@ func NewFacets(e *search.Engine, q string, f search.Facets) []FacetGroup {
 				Percent:  c.N * 100 / max(top, 1),
 				Icon:     facetIcon(name, c.Key, c.Label),
 				Order:    i,
-				Sub:      field == "house" && search.HouseParents[c.Value] != "",
 			}
 			if state != search.StateNone {
 				l.URL = SearchURL(without)
@@ -400,16 +399,17 @@ func NewCardView(
 		ID:    c.ID,
 		Title: c.Title,
 		House: Field{
-			Label: "House", Value: labels.House(search.HouseOf(c)),
-			Icon: HouseIcon(houseIconKey(c), labels.House(search.HouseOf(c))),
-			Term: search.FieldTerm("house", search.HouseOf(c)),
+			// A Mars faction (Elders) shows as Mars.
+			Label: "House", Value: labels.House(search.ParentHouse(search.HouseOf(c))),
+			Icon: HouseIcon(houseIconKey(c), labels.House(search.ParentHouse(search.HouseOf(c)))),
+			Term: search.FieldTerm("house", search.ParentHouse(search.HouseOf(c))),
 		},
 		Type: Field{
 			Label: "Type", Value: labels.Type(c.Type),
 			Icon: TypeIcon(c.Type, labels.Type(c.Type)),
 			Term: search.FieldTerm("type", strings.ToLower(c.Type)),
 		},
-		Keywords: keywordFields(c.Keywords),
+		Keywords: keywordFields(c.Keywords, labels),
 		Enhance:  enhanceFields(c.Enhance, labels),
 		Print:    shown,
 	}
@@ -482,7 +482,12 @@ func NewCardView(
 		}
 
 		if p.House != "" {
-			v.Sets[i].HouseIcon = HouseIcon(p.House, labels.House(p.House))
+			// A printing in a faction of the card's house (Elders for a Mars
+			// card) names the faction in the tooltip only: it is Mars.
+			if search.ParentHouse(p.House) != search.ParentHouse(search.HouseOf(c)) {
+				v.Sets[i].HouseIcon = HouseIcon(p.House, labels.House(p.House))
+			}
+
 			v.Sets[i].Name += " · " + labels.House(p.House)
 		}
 
@@ -515,11 +520,11 @@ func NewCardView(
 
 // keywordFields returns the keywords as filters. A keyword with a number,
 // such as assault 3, selects that number: keyword:assault=3.
-func keywordFields(m map[string]int) []Field {
+func keywordFields(m map[string]int, labels search.Labels) []Field {
 	var out []Field
 
 	for _, k := range slices.Sorted(maps.Keys(m)) {
-		f := Field{Value: capitalize(strings.ReplaceAll(k, "-", " ")), Term: "keyword:" + k}
+		f := Field{Value: labels.Keyword(k), Term: "keyword:" + k}
 		if m[k] > 0 {
 			f.Value += " " + strconv.Itoa(m[k])
 			f.Term += "=" + strconv.Itoa(m[k])
@@ -762,9 +767,9 @@ func rarityLabel(r string) string {
 	return capitalize(r)
 }
 
-// thumb returns the image URL of a card's default printing: the newest
+// Thumb returns the image URL of a card's default printing: the newest
 // printing that is not an anomaly, or the newest printing.
-func thumb(c *card.Card) string {
+func Thumb(c *card.Card) string {
 	for _, p := range slices.Backward(c.Printings) {
 		if !p.Anomaly && !p.Maverick && p.House == "" && p.Image != "" {
 			return catalog.ImageURL(p.Image)
@@ -1001,7 +1006,7 @@ func relatedViews(c *card.Card, find Lookup) []RelatedView {
 
 			if o := find(id); o != nil && o.ID != c.ID {
 				shown[id] = true
-				rv.Cards = append(rv.Cards, RelatedCard{ID: o.ID, Title: o.Title, Image: thumb(o)})
+				rv.Cards = append(rv.Cards, RelatedCard{ID: o.ID, Title: o.Title, Image: Thumb(o)})
 			}
 		}
 
@@ -1152,5 +1157,5 @@ func houseIconKey(c *card.Card) string {
 		return "reference"
 	}
 
-	return search.HouseOf(c)
+	return search.ParentHouse(search.HouseOf(c))
 }

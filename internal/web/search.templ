@@ -105,7 +105,7 @@ templ facetLink(c FacetLink) {
 		<a
 			href={ templ.SafeURL(c.URL) }
 			rel="nofollow"
-			class={ templ.KV("active", c.Active), templ.KV("excluded", c.Excluded), templ.KV("sub", c.Sub) }
+			class={ templ.KV("active", c.Active), templ.KV("excluded", c.Excluded) }
 			aria-pressed={ strconv.FormatBool(c.Active || c.Excluded) }
 			title={ toggleTitle(c) }
 			data-term={ c.Term }
@@ -323,8 +323,10 @@ templ zoomDialog(v CardView, id string) {
 // named cards, and plain text. templ escapes every run.
 templ textParts(parts []TextPart) {
 	for _, part := range parts {
-		if part.Icon.URL != "" {
+		if part.Icon.URL != "" && part.Icon.Mask {
 			<span class="ico mask text-icon" style={ part.Icon.MaskStyle() } role="img" aria-label={ part.Icon.Label } title={ part.Icon.Label }></span>
+		} else if part.Icon.URL != "" {
+			<img class="ico text-icon" src={ part.Icon.URL } alt={ part.Icon.Label } title={ part.Icon.Label } width="18" height="18"/>
 		} else if part.Changed {
 			<mark class="diff">{ part.Text }</mark>
 		} else if part.Bold {

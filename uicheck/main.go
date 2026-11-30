@@ -422,8 +422,8 @@ func (c *checker) cardPage() {
 	if strings.Contains(html, `id="zoom-img"`) {
 		tags = append(tags,
 			`property="og:image" content="http`,
-			`property="og:image:width" content="300"`,
-			`property="og:image:height" content="420"`,
+			`property="og:image:width" content="1200"`,
+			`property="og:image:height" content="630"`,
 			`property="og:image:alt" content="Troll"`,
 			`name="twitter:card" content="summary_large_image"`,
 		)

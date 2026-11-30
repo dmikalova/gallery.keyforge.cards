@@ -38,6 +38,7 @@ Disallow: /
 # Everyone else: index pages, skip search results, filters and APIs.
 User-agent: *
 Content-Signal: search=yes, ai-train=no, ai-input=no
+Allow: /og.jpg
 Disallow: /*?
 Disallow: /api/
 Disallow: /batch

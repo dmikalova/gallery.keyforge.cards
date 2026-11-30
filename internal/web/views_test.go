@@ -93,7 +93,7 @@ func TestThumbSkipsMaverickPrintings(t *testing.T) {
 		{Set: "grimreminders", Number: "155", Image: "grimreminders/155.webp"},
 		{Set: "menagerie", Number: "233", Image: "menagerie/233.webp", Maverick: true},
 	}}
-	if got := thumb(c); !strings.HasSuffix(got, "grimreminders/155.webp") {
+	if got := Thumb(c); !strings.HasSuffix(got, "grimreminders/155.webp") {
 		t.Errorf("thumb = %q, want the Grim Reminders image", got)
 	}
 }

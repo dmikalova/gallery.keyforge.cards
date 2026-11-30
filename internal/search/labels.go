@@ -2,7 +2,7 @@ package search
 
 // Labels are the names for people of the data values, by kind and value. They
 // come from the dataset (card.Dataset.Labels): "houses", "groups", "types",
-// "abilities", and "enhance". A value without a label shows with a capital letter.
+// "abilities", "enhance", and "keywords". A value without a label shows with a capital letter.
 type Labels map[string]map[string]string
 
 // The label kinds of the dataset.
@@ -12,6 +12,7 @@ const (
 	labelTypes     = "types"
 	labelAbilities = "abilities"
 	labelEnhance   = "enhance"
+	labelKeywords  = "keywords"
 )
 
 // houseNoneLabel is the facet label of the cards without a house. It is a
@@ -41,6 +42,16 @@ func (l Labels) Type(t string) string { return l.get(labelTypes, t) }
 // Ability returns the printed name of an ability trigger: "beforefight" is
 // "Before Fight".
 func (l Labels) Ability(a string) string { return l.get(labelAbilities, a) }
+
+// Keyword returns the printed name of a keyword: "splash-attack" is
+// "Splash-Attack". A keyword without a label is spelled from its key.
+func (l Labels) Keyword(k string) string {
+	if s, ok := l[labelKeywords][k]; ok && s != "" {
+		return s
+	}
+
+	return keywordLabel(k)
+}
 
 // Enhance returns the name of an enhance key: an icon ("Capture"), "house"
 // ("Any house"), or a house name.

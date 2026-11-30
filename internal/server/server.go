@@ -19,6 +19,7 @@ import (
 
 	"github.com/dmikalova/keyforge-gallery/internal/catalog"
 	"github.com/dmikalova/keyforge-gallery/internal/feedback"
+	"github.com/dmikalova/keyforge-gallery/internal/og"
 	"github.com/dmikalova/keyforge-gallery/internal/search"
 	"github.com/dmikalova/keyforge-gallery/internal/web"
 )
@@ -34,6 +35,8 @@ type Server struct {
 	seed func() uint64
 	// feedback sends the feedback form to Discord. Nil turns the form off.
 	feedback *feedback.Handler
+	// og draws the link preview images. Nil turns them off.
+	og *og.Renderer
 }
 
 // New returns a Server for the source. A nil logger means slog.Default.
@@ -42,7 +45,12 @@ func New(src catalog.Source, log *slog.Logger) *Server {
 		log = slog.Default()
 	}
 
-	return &Server{src: src, log: log, seed: rand.Uint64}
+	r, err := og.New()
+	if err != nil {
+		log.Warn("the link preview images are off", "error", err)
+	}
+
+	return &Server{src: src, log: log, seed: rand.Uint64, og: r}
 }
 
 // WithFeedback turns on the feedback form, which posts to h.
@@ -62,6 +70,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /results", s.live)
 	mux.HandleFunc("GET /card", s.cardView)
 	mux.HandleFunc("GET /card/{id}", s.cardPage)
+	mux.HandleFunc("GET /card/{id}/og.jpg", s.cardImage)
+	mux.HandleFunc("GET /og.jpg", s.collage)
 	mux.HandleFunc("GET /syntax", func(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, web.SyntaxPage(s.feedback.Enabled(), web.Example(s.seed())))
 	})
@@ -134,11 +144,15 @@ func (s *Server) searchPage(w http.ResponseWriter, r *http.Request, c *card.Card
 		Complete: web.CompleteJSON(e.Completions()),
 		Feedback: s.feedback.Enabled(),
 		Example:  web.Example(s.seed()),
+		Collage:  siteURL(r) + "/og.jpg?" + collageParams(q, s.seed()),
 	}
 
 	if c != nil {
 		cv := s.markedCard(c, defaultPrint(c), q)
 		meta := web.CardMeta(cv, c)
+		// The preview is a JPEG of the card and its text: not every link
+		// preview reads the webp card image.
+		meta.Image = siteURL(r) + web.CardPageURL(c.ID) + "/og.jpg"
 		v.Card = &cv
 		v.Meta = &meta
 	}

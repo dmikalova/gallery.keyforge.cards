@@ -475,7 +475,7 @@ func byKeys(keys []sortKey, desc bool) func(a, b Item) int {
 func byHouse(a, b Item) int {
 	return cmp.Or(
 		cmp.Compare(groupRank(a.Card), groupRank(b.Card)),
-		cmp.Compare(a.Card.House, b.Card.House),
+		cmp.Compare(ParentHouse(a.Card.House), ParentHouse(b.Card.House)),
 	)
 }
 

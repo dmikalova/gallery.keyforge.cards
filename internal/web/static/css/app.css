@@ -1455,7 +1455,10 @@ select:focus {
   line-height: 1;
 }
 
-/* A faction under its house in the house facet (Elders under Mars). */
-.facet a.sub {
-  margin-left: 1.1rem;
+/* An icon in the card text is as tall as the text, as on the printed card. */
+.text-icon {
+  width: 1.15em;
+  height: 1.15em;
+  margin: 0 0.05em;
+  vertical-align: -0.2em;
 }

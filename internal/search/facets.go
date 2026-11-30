@@ -109,7 +109,7 @@ func (t *tally) printing(e *Engine, it Item) {
 	p := it.Printing
 	t.sets[it.Set.Code]++
 	t.rarities[p.Rarity]++
-	for _, h := range withParent(PrintHouse(it.Card, p)) {
+	for _, h := range []string{ParentHouse(PrintHouse(it.Card, p))} {
 		t.houses[h]++
 	}
 
@@ -190,17 +190,8 @@ func (e *Engine) count(items []Item, prints bool) Facets {
 	}
 
 	f := Facets{
-		// A faction (Elders) comes right after its house (Mars).
 		Houses: counts(t.houses, "h", e.labels.House, func(a, b string) int {
-			_, subA := HouseParents[a]
-			_, subB := HouseParents[b]
-
-			return cmp.Or(
-				cmp.Compare(bucketRank(a), bucketRank(b)),
-				cmp.Compare(parentOf(a), parentOf(b)),
-				compareBool(subA, subB),
-				cmp.Compare(a, b),
-			)
+			return cmp.Or(cmp.Compare(bucketRank(a), bucketRank(b)), cmp.Compare(a, b))
 		}),
 		// The four card types come first and Reference last, whatever its
 		// count.
@@ -226,7 +217,7 @@ func (e *Engine) count(items []Item, prints bool) Facets {
 		Power:     counts(t.power, "p", func(s string) string { return s }, compareNumbers),
 		Armor:     counts(t.armor, "ar", func(s string) string { return s }, compareNumbers),
 		Aember:    counts(t.aember, "a", func(s string) string { return s }, compareNumbers),
-		Keywords:  counts(t.keywords, "k", keywordLabel, byCount(t.keywords)),
+		Keywords:  counts(t.keywords, "k", e.labels.Keyword, byCount(t.keywords)),
 		Abilities: counts(t.abilities, "ab", e.labels.Ability, byCount(t.abilities)),
 		Traits:    counts(t.traits, "tr", traitLabel, byCount(t.traits)),
 		Flags:     counts(t.flags, "is", e.labels.Flag, byCount(t.flags)),
@@ -426,7 +417,7 @@ func cardHouses(c *card.Card) []string {
 	var out []string
 
 	for i := range c.Printings {
-		for _, h := range withParent(PrintHouse(c, &c.Printings[i])) {
+		for _, h := range []string{ParentHouse(PrintHouse(c, &c.Printings[i]))} {
 			if !slices.Contains(out, h) {
 				out = append(out, h)
 			}

@@ -84,6 +84,12 @@ func (e *Engine) Completions() Completions {
 		case f.Kind == query.KindEnum || f.Kind == query.KindFlag || f.Kind == query.KindKeyed:
 			for _, v := range f.Values {
 				n := query.Normalize(v)
+				// The factions of a house (Elders) are not offered: the site
+				// shows them as their house.
+				if _, faction := HouseParents[n]; faction && f.Name == "house" {
+					continue
+				}
+
 				cf.Values = append(cf.Values, n)
 
 				if label := e.valueLabel(f.Name, v); label != n {
@@ -165,6 +171,10 @@ func numericKeys(f query.FieldInfo) []string {
 // valueLabel returns the name to show for an enum value: the type with a
 // capital letter, the rarity and the other values as the dataset has them.
 func (e *Engine) valueLabel(field, v string) string {
+	if field == "keyword" {
+		return e.labels.Keyword(v)
+	}
+
 	if field == "type" {
 		return e.labels.Type(v)
 	}
