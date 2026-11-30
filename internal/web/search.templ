@@ -336,8 +336,8 @@ templ filterButton(f Field) {
 		title={ filterTitle(f) }
 		data-on:click={ filterAction }
 	>
-		if f.Badge {
-			<span class="power-badge">{ f.Value }</span>
+		if f.Badge != "" {
+			<span class={ "badge", f.Badge }>{ f.Value }</span>
 		} else {
 			@icon(f.Icon)
 			{ f.Value }

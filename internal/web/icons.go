@@ -108,7 +108,7 @@ func StatIcon(stat string) Icon {
 	case "Power":
 		return Icon{URL: Asset("img/power.svg"), Label: stat}
 	case "Armor":
-		return Icon{URL: iconBase + "stat/armor.svg", Mask: true, Label: stat}
+		return Icon{URL: Asset("img/armor.svg"), Label: stat}
 	case "Æmber":
 		return Icon{URL: iconBase + "stat/aember.webp", Label: stat}
 	}

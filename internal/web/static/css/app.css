@@ -1262,20 +1262,31 @@ mark.diff {
   color: var(--muted);
 }
 
-/* The power of a creature, as on the card frame: a white number on the red
-   eight-point badge. */
-.power-badge {
+/* The power and the armor of a creature, as on the card frame: a white
+   number on the red eight-point badge or on the grey shield. */
+.badge {
   display: inline-grid;
   place-items: center;
   width: 1.9em;
   height: 1.9em;
   margin: -0.25em 0;
-  background: url("../img/power.svg") center / contain no-repeat;
+  background: center / contain no-repeat;
   color: #fff;
   font-weight: 800;
   font-size: 0.95em;
   line-height: 1;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 60%);
+  text-shadow:
+    0 0 2px rgb(0 0 0 / 80%),
+    0 1px 1px rgb(0 0 0 / 60%);
+}
+
+.badge.power {
+  background-image: url("../img/power.svg");
+}
+
+.badge.armor {
+  padding-bottom: 0.15em;
+  background-image: url("../img/armor.svg");
 }
 
 /* A facet heading is a button that changes the order of the values. The

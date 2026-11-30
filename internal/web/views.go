@@ -302,8 +302,9 @@ type Field struct {
 	Icon         Icon
 	Term         string
 	State        search.FilterState
-	// Badge shows the value in the power badge of the card frame.
-	Badge bool
+	// Badge shows the value on the badge of the card frame: "power" or
+	// "armor". It is empty for the other values.
+	Badge string
 }
 
 // Active reports whether the query filters on the value.
@@ -427,9 +428,9 @@ func NewCardView(
 
 		v.Stats = append(
 			v.Stats,
-			Field{Label: "Power", Value: c.Power.String(), Badge: true, Term: power},
+			Field{Label: "Power", Value: c.Power.String(), Badge: "power", Term: power},
 			Field{
-				Label: "Armor", Value: strconv.Itoa(c.Armor), Icon: StatIcon("Armor"),
+				Label: "Armor", Value: strconv.Itoa(c.Armor), Badge: "armor",
 				Term: "armor=" + strconv.Itoa(c.Armor),
 			},
 		)
