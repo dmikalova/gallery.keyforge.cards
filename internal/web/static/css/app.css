@@ -1308,34 +1308,43 @@ mark.diff {
   cursor: pointer;
 }
 
+/* The order icon: one 16px box for every order, so the heading does not
+   move when the order changes. */
 .facet-sort::after {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
   margin-left: auto;
-  padding: 0 0.3rem;
-  font-size: 0.7rem;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--muted);
+  margin-right: 0.3rem;
+  background-color: var(--muted);
+  -webkit-mask: var(--sort-ico) center / contain no-repeat;
+  mask: var(--sort-ico) center / contain no-repeat;
 }
 
-.facet-sort[data-mode="natural"]::after {
-  content: "≡";
-  font-size: 0.9rem;
+.facet-sort[data-mode="natural"],
+.sort-ico[data-mode="natural"] {
+  --sort-ico: url("../img/sort-natural.svg");
 }
 
-.facet-sort[data-mode="alpha"]::after {
-  content: "A→Z";
+.facet-sort[data-mode="alpha"],
+.sort-ico[data-mode="alpha"] {
+  --sort-ico: url("../img/sort-alpha.svg");
 }
 
-.facet-sort[data-mode="ralpha"]::after {
-  content: "Z→A";
+.facet-sort[data-mode="ralpha"],
+.sort-ico[data-mode="ralpha"] {
+  --sort-ico: url("../img/sort-ralpha.svg");
 }
 
-.facet-sort[data-mode="count"]::after {
-  content: "9→1";
+.facet-sort[data-mode="count"],
+.sort-ico[data-mode="count"] {
+  --sort-ico: url("../img/sort-count.svg");
 }
 
-.facet-sort[data-mode="rcount"]::after {
-  content: "1→9";
+.facet-sort[data-mode="rcount"],
+.sort-ico[data-mode="rcount"] {
+  --sort-ico: url("../img/sort-rcount.svg");
 }
 
 @media (hover: hover) {
