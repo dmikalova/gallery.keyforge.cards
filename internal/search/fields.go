@@ -44,6 +44,8 @@ const (
 	FlagTokenCreature = "tokencreature"
 	FlagGigantic      = "gigantic"
 	FlagEvilTwin      = "eviltwin"
+	// FlagNote marks a card with a note (card.Note).
+	FlagNote = "note"
 )
 
 // The directives.
@@ -61,6 +63,9 @@ var sortKeys = []string{
 	"name", "set", "house", "type", "rarity", "power", "armor", "aember", "enhance", "artist",
 	"random",
 }
+
+// FieldNote is the field of the note text of a card.
+const FieldNote = "note"
 
 // FieldGroup is the field of the groups of the cards without a house.
 const FieldGroup = "group"
@@ -218,6 +223,18 @@ func (e *Engine) fields(cards []card.Card) []query.Field[*Entry] {
 			Name: FieldArtist, Alias: "art", Kind: query.KindText,
 			Strings: e.artists,
 		},
+		{
+			// The notes of a card (card.Note): how it appears in decks.
+			Name: FieldNote, Kind: query.KindText,
+			Strings: func(en *Entry) []string {
+				out := make([]string, len(en.Card.Notes))
+				for i, n := range en.Card.Notes {
+					out[i] = n.Text
+				}
+
+				return out
+			},
+		},
 		// The sort value is a comma list of sortKeys. Engine.Parse checks it.
 		{Name: DirSort, Kind: query.KindDirective},
 		{Name: DirOrder, Kind: query.KindDirective, Values: []string{"asc", "desc"}},
@@ -258,8 +275,9 @@ func (e *Engine) flags(cards []card.Card) []query.Flag[*Entry] {
 				func(p *card.Printing) bool { return p.Text != "" },
 			)
 		}},
+		{Name: FlagNote, Test: func(en *Entry) bool { return len(en.Card.Notes) > 0 }},
 	}
-	known := []string{FlagAnomaly, FlagReprint, FlagChanged}
+	known := []string{FlagAnomaly, FlagReprint, FlagChanged, FlagNote}
 
 	for _, name := range []string{
 		FlagHouseless, FlagReference, FlagTokenCreature, FlagGigantic, FlagEvilTwin,

@@ -596,6 +596,12 @@ var syntaxFields = []syntaxField{
 	{"aember", "a", "a>=2", "The bonus aember."},
 	{"enhance", "en", "en:capture>=1", "The Enhance icons, in total or by icon."},
 	{
+		"note",
+		"",
+		"note:maverick",
+		"The notes of a card about its decks. is:note gives the cards with a note.",
+	},
+	{
 		"artist", "art", "art:fabio",
 		"The artist of a printing. Accents do not matter: art:fabio finds Fábio Perez. " +
 			"artist:none gives the printings without an artist.",

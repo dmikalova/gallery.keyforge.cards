@@ -708,6 +708,7 @@
     "folded": "troll",
     "house": "brobnar",
     "type": "creature",
+    "notes": [{ "kind": "special", "text": "Always with a Giant" }],
     "traits": [
       "giant"
     ],

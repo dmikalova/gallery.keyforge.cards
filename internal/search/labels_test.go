@@ -105,3 +105,17 @@ func TestEnhanceHouseFindsAnyHouse(t *testing.T) {
 		t.Errorf("en:house = %d items", len(r.Items))
 	}
 }
+
+// TestNoteSearch checks that is:note and note: find a card by its notes.
+func TestNoteSearch(t *testing.T) {
+	for _, q := range []string{"is:note", "note:giant", `note:"always with"`} {
+		r, err := engine(t).Search(q)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if len(r.Items) != 1 || r.Items[0].Card.ID != "troll-brobnar" {
+			t.Errorf("%s = %d items", q, len(r.Items))
+		}
+	}
+}
