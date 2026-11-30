@@ -98,6 +98,7 @@ templ facetLink(c FacetLink) {
 	<li>
 		<a
 			href={ templ.SafeURL(c.URL) }
+			rel="nofollow"
 			class={ templ.KV("active", c.Active), templ.KV("excluded", c.Excluded) }
 			aria-pressed={ strconv.FormatBool(c.Active || c.Excluded) }
 			title={ toggleTitle(c) }
@@ -260,7 +261,7 @@ templ Zoom(v CardView) {
 						<ul>
 							for _, rc := range rel.Cards {
 								<li>
-									<a class="related-card" href={ templ.SafeURL(CardURL(rc.ID)) } data-card={ rc.ID } title={ rc.Title }>
+									<a class="related-card" rel="nofollow" href={ templ.SafeURL(CardURL(rc.ID)) } data-card={ rc.ID } title={ rc.Title }>
 										if rc.Image != "" {
 											<img src={ rc.Image } alt="" loading="lazy" width="60" height="84"/>
 										}
@@ -287,7 +288,7 @@ templ textParts(parts []TextPart) {
 		} else if part.Bold {
 			<strong>{ part.Text }</strong>
 		} else if part.Link != "" {
-			<a class="mention" href={ templ.SafeURL(CardURL(part.Link)) } data-card={ part.Link }>{ part.Text }</a>
+			<a class="mention" rel="nofollow" href={ templ.SafeURL(CardURL(part.Link)) } data-card={ part.Link }>{ part.Text }</a>
 		} else {
 			{ part.Text }
 		}

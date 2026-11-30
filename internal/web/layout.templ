@@ -8,6 +8,9 @@ templ page(title, description string, v PageView, live bool) {
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			if v.NoIndex() {
+				<meta name="robots" content="noindex, nofollow"/>
+			}
 			if v.Meta != nil {
 				<title>{ v.Meta.Title } · KeyForge card gallery</title>
 				<meta name="description" content={ v.Meta.Description }/>
@@ -62,7 +65,7 @@ templ page(title, description string, v PageView, live bool) {
 								<span class="label">Random</span>
 							</button>
 						} else {
-							<a id="random" class="button random" href="/random" title="Random card (r)" aria-label="Random card">
+							<a id="random" class="button random" rel="nofollow" href="/random" title="Random card (r)" aria-label="Random card">
 								@randomIcon()
 								<span class="label">Random</span>
 							</a>
@@ -152,7 +155,7 @@ templ SearchBar(v PageView, live bool) {
 
 // DownloadLink downloads the results as JSON.
 templ DownloadLink(q string) {
-	<a id="dl" class="button round icon" href={ templ.SafeURL(JSONURL(q)) } download="cards.json" title="Download the results as JSON" aria-label="Download the results as JSON">
+	<a id="dl" class="button round icon" rel="nofollow" href={ templ.SafeURL(JSONURL(q)) } download="cards.json" title="Download the results as JSON" aria-label="Download the results as JSON">
 		<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
 			<path d="M12 4v12"></path>
 			<path d="M6 11l6 6 6-6"></path>

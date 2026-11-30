@@ -73,6 +73,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /static/", web.StaticHandler())
 	mux.Handle("GET /icons/{path...}", newIconProxy(IconOrigin))
 	mux.HandleFunc("GET /health", s.health)
+	mux.HandleFunc("GET /robots.txt", web.RobotsHandler)
 
 	return securityHeaders(mux)
 }
@@ -83,6 +84,7 @@ func securityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		h.Set("X-Frame-Options", "DENY")
+		h.Set("X-Robots-Tag", web.RobotsTag(r))
 		next.ServeHTTP(w, r)
 	})
 }

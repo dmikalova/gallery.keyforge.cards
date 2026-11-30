@@ -274,3 +274,47 @@ func TestSyntaxPageHasFeedback(t *testing.T) {
 		t.Error("/syntax shows the feedback button with feedback off")
 	}
 }
+
+// TestRobots checks that robots.txt turns away the AI crawlers and keeps the
+// other crawlers off the queries, and that each response gets a robots tag.
+func TestRobots(t *testing.T) {
+	h := handler(t)
+
+	w := get(t, h, "/robots.txt")
+	body := w.Body.String()
+
+	if w.Code != http.StatusOK ||
+		!strings.HasPrefix(w.Header().Get("Content-Type"), "text/plain") ||
+		!strings.Contains(body, "User-agent: ClaudeBot") ||
+		!strings.Contains(body, "User-agent: GPTBot") ||
+		!strings.Contains(body, "Disallow: /*?") {
+		t.Errorf("robots.txt: %d %q", w.Code, body)
+	}
+
+	for _, c := range []struct{ target, tag string }{
+		{"/", "noai, noimageai"},
+		{"/syntax", "noai, noimageai"},
+		{"/?q=" + url.QueryEscape("house:brobnar"), "noindex, nofollow, noai, noimageai"},
+		{"/batch?offset=0", "noindex, nofollow, noai, noimageai"},
+		{"/api/cards", "noindex, nofollow, noai, noimageai"},
+	} {
+		if got := get(t, h, c.target).Header().Get("X-Robots-Tag"); got != c.tag {
+			t.Errorf("%s: X-Robots-Tag = %q, want %q", c.target, got, c.tag)
+		}
+	}
+
+	const meta = `<meta name="robots" content="noindex, nofollow">`
+
+	if page := get(t, h, "/").Body.String(); strings.Contains(page, meta) {
+		t.Error("the empty search page has noindex")
+	}
+
+	page := get(t, h, "/?q="+url.QueryEscape("house:brobnar")).Body.String()
+	if !strings.Contains(page, meta) {
+		t.Error("a query page has no noindex")
+	}
+
+	if !strings.Contains(page, `rel="nofollow"`) {
+		t.Error("the facet links have no nofollow")
+	}
+}
