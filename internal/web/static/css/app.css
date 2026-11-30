@@ -127,13 +127,13 @@ code {
 }
 
 .query {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
 }
 
 /* The search bar: one text input, and the completion list under it. */
 .qwrap {
-  flex: 1 1 260px;
+  flex: 1 1 0;
   position: relative;
   min-width: 0;
 }
@@ -241,8 +241,9 @@ code {
   }
 }
 
-/* On a phone, the menu button opens the buttons as a list under it. */
-@media (max-width: 720px) {
+/* Below 860px the header buttons do not fit on the line of the search bar.
+   The menu button opens them as a list under it. */
+@media (max-width: 860px) {
   .actions .menu-toggle {
     display: inline-grid;
   }

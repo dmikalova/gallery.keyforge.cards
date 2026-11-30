@@ -115,6 +115,10 @@ func run(base, out string, w width) bool {
 	c.facetSort()
 	c.errorFloats()
 
+	if !w.mobile {
+		c.headerOneLine()
+	}
+
 	if w.mobile {
 		c.cardViewHoldsScroll()
 		c.scrolledHeader()
@@ -820,4 +824,20 @@ func (c *checker) errorFloats() {
 	c.expect("a query error shows", msg != "", msg)
 	c.expect("a query error moves nothing", before == after, before+" then "+after)
 	c.shot("query-error")
+}
+
+// headerOneLine checks that the header is one line at the desk widths: the
+// site name, the search bar with its button, and the buttons or the menu
+// button. Below the width where the buttons fit, the menu holds them.
+func (c *checker) headerOneLine() {
+	for _, w := range []int64{740, 800, 860, 900, 1000, 1100, 1200, 1300} {
+		c.must(chromedp.Run(c.ctx, emulation.SetDeviceMetricsOverride(w, c.w.h, 2, false)))
+		c.search("")
+		got := c.eval(
+			`(() => { const mid = (e) => { const r = e.getBoundingClientRect(); return r.width ? (r.top + r.bottom) / 2 : null }; const els = [document.querySelector('.brand'), document.getElementById('q'), document.querySelector('#bar button.primary'), ...document.querySelectorAll('#actions .menu-toggle, #actions .menu-items > *')].filter(e => e && mid(e) !== null && getComputedStyle(e).display !== 'none' && e.offsetParent !== null); const ms = els.map(mid); const off = els.filter((e, i) => Math.abs(ms[i] - ms[1]) > 8).map(e => e.id || e.className); return off.length ? 'off: ' + off.join(' ') : 'one line' })()`,
+		)
+		c.expect(fmt.Sprintf("header is one line at %dpx", w), got == "one line", got)
+	}
+
+	c.must(chromedp.Run(c.ctx, emulation.SetDeviceMetricsOverride(c.w.w, c.w.h, 2, c.w.mobile)))
 }
