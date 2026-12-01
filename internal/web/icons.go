@@ -11,9 +11,11 @@ import (
 	"github.com/dmikalova/keyforge-gallery/internal/search"
 )
 
-// iconBase is the icon proxy of the site (server.IconOrigin). The page draws
-// an SVG icon as a CSS mask, and a mask image must come from the same origin.
-const iconBase = "/icons/"
+// iconBase is where keyforge-data publishes the shared icons (its ADR 0010).
+// The page draws an SVG icon as a CSS mask straight from the bucket: a mask
+// image from another origin needs CORS, and the public bucket allows GET from
+// any origin.
+const iconBase = "https://storage.googleapis.com/mklv-keyforge-cards-public/images/icons/"
 
 // Icon is one icon image. An SVG icon draws with currentColor, so the page
 // shows it as a CSS mask in the text color. A webp icon has its own colors.
@@ -27,8 +29,8 @@ type Icon struct {
 }
 
 // MaskStyle is the style that sets the mask image of a mask icon. The URL
-// has no quotes: templ escapes quotes in a style attribute, and icon paths
-// have only letters, digits, and slashes.
+// has no quotes: templ escapes quotes in a style attribute, and icon URLs
+// have no spaces, quotes or parentheses.
 func (i Icon) MaskStyle() templ.SafeCSS {
 	return templ.SafeCSS("--ico:url(" + i.URL + ")")
 }
@@ -152,9 +154,9 @@ func TypeIcon(typ, label string) Icon {
 func StatIcon(stat string) Icon {
 	switch stat {
 	case "Power":
-		return Icon{URL: Asset("img/power.svg"), Label: stat}
+		return Icon{URL: iconBase + "stat/power-badge.svg", Label: stat}
 	case "Armor":
-		return Icon{URL: Asset("img/armor.svg"), Label: stat}
+		return Icon{URL: iconBase + "stat/armor-badge.svg", Label: stat}
 	case "Æmber":
 		return Icon{URL: iconBase + "stat/aember.svg", Label: stat}
 	}

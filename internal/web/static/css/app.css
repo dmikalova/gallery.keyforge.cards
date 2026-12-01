@@ -1257,12 +1257,12 @@ mark.diff {
 }
 
 .badge.power {
-  background-image: url("../img/power.svg");
+  background-image: url("https://storage.googleapis.com/mklv-keyforge-cards-public/images/icons/stat/power-badge.svg");
 }
 
 .badge.armor {
   padding-bottom: 0.15em;
-  background-image: url("../img/armor.svg");
+  background-image: url("https://storage.googleapis.com/mklv-keyforge-cards-public/images/icons/stat/armor-badge.svg");
 }
 
 /* A facet heading is a button that changes the order of the values. The

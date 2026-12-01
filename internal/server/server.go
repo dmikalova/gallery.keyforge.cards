@@ -82,7 +82,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/cards", s.export)
 	mux.Handle("POST /api/feedback", s.feedback)
 	mux.Handle("GET /static/", web.StaticHandler())
-	mux.Handle("GET /icons/{path...}", newIconProxy(IconOrigin))
 	mux.HandleFunc("GET /health", s.health)
 	mux.HandleFunc("GET /robots.txt", web.RobotsHandler)
 	mux.HandleFunc("GET /manifest.webmanifest", web.ManifestHandler)
