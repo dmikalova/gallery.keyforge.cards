@@ -60,7 +60,7 @@ type Renderer struct {
 }
 
 type faces struct {
-	title, head, body font.Face
+	title, head, body, small font.Face
 }
 
 // New returns a Renderer.
@@ -92,6 +92,10 @@ func New() (*Renderer, error) {
 	}
 
 	if fs.body, err = face(regular, 30); err != nil {
+		return nil, err
+	}
+
+	if fs.small, err = face(regular, 24); err != nil {
 		return nil, err
 	}
 
@@ -141,9 +145,23 @@ func (r *Renderer) Collage(ctx context.Context, key, title string, urls []string
 	return r.store("collage "+key, dst)
 }
 
+// CardText is the text of a card preview.
+type CardText struct {
+	Title string
+	// Head is the house and type line: "Shadows · Artifact".
+	Head string
+	// Traits is the trait line under the head: "Human · Thief".
+	Traits string
+	// Body is the card text, one paragraph in each line.
+	Body string
+	// Rarity and Sets are the footer lines under the card text.
+	Rarity, Sets string
+}
+
 // Card returns the JPEG of one card: the image at the left, and the name,
-// the house and type line, and the text at the right.
-func (r *Renderer) Card(ctx context.Context, key, url, title, head, body string) ([]byte, error) {
+// the house and type line, the traits, the text, and the rarity and sets
+// at the right.
+func (r *Renderer) Card(ctx context.Context, key, url string, t CardText) ([]byte, error) {
 	if b, ok := r.drawn.get("card " + key); ok {
 		return b, nil
 	}
@@ -166,30 +184,79 @@ func (r *Renderer) Card(ctx context.Context, key, url, title, head, body string)
 
 	x, right := 520, Width-50
 	y := 100
-	for _, line := range wrap(r.faces.head, title, right-x) {
+	for _, line := range wrap(r.faces.head, t.Title, right-x) {
 		drawText(dst, r.faces.head, line, x, y, orange)
 		y += 54
 	}
 
-	if head != "" {
-		drawText(dst, r.faces.body, head, x, y, muted)
-		y += 56
+	if t.Head != "" {
+		drawText(dst, r.faces.body, t.Head, x, y, muted)
+		y += 40
 	}
 
-	for para := range strings.SplitSeq(body, "\n") {
-		for _, line := range wrap(r.faces.body, para, right-x) {
-			if y > Height-40 {
-				break
-			}
+	for _, line := range wrap(r.faces.small, t.Traits, right-x) {
+		drawText(dst, r.faces.small, line, x, y, muted)
+		y += 32
+	}
 
-			drawText(dst, r.faces.body, line, x, y, text)
-			y += 38
-		}
+	y += 16
 
-		y += 10
+	// The footer stays under the text. The text stops early to leave room
+	// for it.
+	var foot []string
+	for _, s := range []string{t.Rarity, t.Sets} {
+		foot = append(foot, wrapList(r.faces.small, s, right-x)...)
+	}
+
+	bottom := Height - 40 - len(foot)*32
+	if len(foot) > 0 {
+		bottom -= 20
+	}
+
+	y = r.paragraphs(dst, t.Body, x, y, right-x, bottom) + 10
+
+	for _, line := range foot {
+		drawText(dst, r.faces.small, line, x, y, muted)
+		y += 32
 	}
 
 	return r.store("card "+key, dst)
+}
+
+// paragraphs draws the paragraphs of body from y down, and stops at bottom.
+// If text is left over, the last line ends with an ellipsis. It returns the
+// y of the next line.
+func (r *Renderer) paragraphs(dst draw.Image, body string, x, y, width, bottom int) int {
+	var lines []string
+
+	for para := range strings.SplitSeq(body, "\n") {
+		if len(lines) > 0 {
+			lines = append(lines, "")
+		}
+
+		lines = append(lines, wrap(r.faces.body, para, width)...)
+	}
+
+	for i, line := range lines {
+		if line == "" {
+			y += 10
+
+			continue
+		}
+
+		if y > bottom {
+			break
+		}
+
+		if y+38 > bottom && i < len(lines)-1 {
+			line = strings.TrimRight(line, " .,;:") + "…"
+		}
+
+		drawText(dst, r.faces.body, line, x, y, text)
+		y += 38
+	}
+
+	return y
 }
 
 func (r *Renderer) store(key string, img image.Image) ([]byte, error) {
@@ -336,6 +403,42 @@ func wrap(f font.Face, s string, width int) []string {
 		if line != "" && font.MeasureString(f, next).Ceil() > width {
 			out = append(out, line)
 			next = w
+		}
+
+		line = next
+	}
+
+	if line != "" {
+		out = append(out, line)
+	}
+
+	return out
+}
+
+// listSep separates the items of a list line: "CotA #048 · Disc #051".
+const listSep = " · "
+
+// wrapList splits a list line into lines that fit in width pixels. It breaks
+// only between items, so no line starts with the separator.
+func wrapList(f font.Face, s string, width int) []string {
+	var (
+		out  []string
+		line string
+	)
+
+	for item := range strings.SplitSeq(s, listSep) {
+		if item == "" {
+			continue
+		}
+
+		next := item
+		if line != "" {
+			next = line + listSep + item
+		}
+
+		if line != "" && font.MeasureString(f, next).Ceil() > width {
+			out = append(out, line)
+			next = item
 		}
 
 		line = next

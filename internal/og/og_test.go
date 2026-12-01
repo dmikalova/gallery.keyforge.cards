@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"image/jpeg"
+	"strings"
 	"testing"
 )
 
@@ -50,5 +51,48 @@ func TestWrap(t *testing.T) {
 	lines := wrap(r.faces.body, "Before Fight: Deal 1 damage to each enemy creature.", 300)
 	if len(lines) < 2 {
 		t.Errorf("lines = %q, want the text in more than one line", lines)
+	}
+}
+
+func TestWrapListBreaksBetweenItems(t *testing.T) {
+	r, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	lines := wrapList(r.faces.small, strings.Repeat("VM23 #064 · ", 20), 400)
+	if len(lines) < 2 {
+		t.Fatalf("lines = %q, want more than one line", lines)
+	}
+
+	for _, l := range lines {
+		if strings.HasPrefix(l, "·") || strings.HasSuffix(l, "·") {
+			t.Errorf("line %q starts or ends with the separator", l)
+		}
+	}
+}
+
+func TestCardFitsALongText(t *testing.T) {
+	r, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	long := strings.Repeat("Before Fight: Deal 1 damage to each enemy creature. ", 30)
+
+	b, err := r.Card(context.Background(), "long", "", CardText{
+		Title:  "A Card With A Long Name That Wraps",
+		Head:   "Shadows · Creature · P 3",
+		Traits: "Human · Thief",
+		Body:   long + "\n" + long,
+		Rarity: "Rare",
+		Sets:   strings.Repeat("WoE #193 · ", 12),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := jpeg.Decode(bytes.NewReader(b)); err != nil {
+		t.Fatal(err)
 	}
 }

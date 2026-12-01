@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/dmikalova/keyforge-gallery/internal/catalog"
+	"github.com/dmikalova/keyforge-gallery/internal/og"
 	"github.com/dmikalova/keyforge-gallery/internal/search"
 	"github.com/dmikalova/keyforge-gallery/internal/web"
 )
@@ -117,7 +118,14 @@ func (s *Server) cardImage(w http.ResponseWriter, r *http.Request) {
 	meta := web.CardMeta(cv, c)
 	head, body, _ := strings.Cut(meta.Description, "\n")
 
-	b, err := s.og.Card(r.Context(), e.Version()+" "+c.ID, web.Thumb(c), c.Title, head, body)
+	b, err := s.og.Card(r.Context(), e.Version()+" "+c.ID, web.Thumb(c), og.CardText{
+		Title:  c.Title,
+		Head:   head,
+		Traits: joinValues(cv.Traits),
+		Body:   body,
+		Rarity: joinValues(cv.Rarities),
+		Sets:   setLabels(cv.Rows),
+	})
 	if err != nil {
 		s.log.Warn("draw a card preview", "error", err)
 		http.Error(w, "no image", http.StatusInternalServerError)
@@ -126,6 +134,27 @@ func (s *Server) cardImage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJPEG(w, b)
+}
+
+// joinValues returns the values of fs as one line: "Human · Thief".
+func joinValues(fs []web.Field) string {
+	vs := make([]string, 0, len(fs))
+	for _, f := range fs {
+		vs = append(vs, f.Value)
+	}
+
+	return strings.Join(vs, " · ")
+}
+
+// setLabels returns the sets and numbers of the set rows as one line:
+// "CotA #123 · WoE #193".
+func setLabels(rows []web.SetRow) string {
+	ls := make([]string, 0, len(rows))
+	for i := range rows {
+		ls = append(ls, rows[i].Main.Label)
+	}
+
+	return strings.Join(ls, " · ")
 }
 
 func writeJPEG(w http.ResponseWriter, b []byte) {
