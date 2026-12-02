@@ -116,16 +116,32 @@ func (s *Server) cardImage(w http.ResponseWriter, r *http.Request) {
 
 	cv := s.markedCard(c, defaultPrint(c), "")
 	meta := web.CardMeta(cv, c)
-	head, body, _ := strings.Cut(meta.Description, "\n")
+	_, body, _ := strings.Cut(meta.Description, "\n")
 
-	b, err := s.og.Card(r.Context(), e.Version()+" "+c.ID, web.Thumb(c), og.CardText{
+	t := og.CardText{
 		Title:  c.Title,
-		Head:   head,
+		Head:   joinValues([]web.Field{cv.House, cv.Type}),
 		Traits: joinValues(cv.Traits),
 		Body:   body,
 		Rarity: joinValues(cv.Rarities),
 		Sets:   setLabels(cv.Rows),
-	})
+	}
+
+	// A mask icon (Other, Reference) is a one-color SVG that the renderer
+	// cannot draw. Those cards show the head without an icon.
+	if i := cv.House.Icon; !i.Mask {
+		t.HouseIcon = i.URL
+	}
+
+	if c.Power != nil {
+		t.Power = c.Power.String()
+	}
+
+	if c.Armor > 0 {
+		t.Armor = strconv.Itoa(c.Armor)
+	}
+
+	b, err := s.og.Card(r.Context(), e.Version()+" "+c.ID, web.Thumb(c), t)
 	if err != nil {
 		s.log.Warn("draw a card preview", "error", err)
 		http.Error(w, "no image", http.StatusInternalServerError)

@@ -60,7 +60,7 @@ type Renderer struct {
 }
 
 type faces struct {
-	title, head, body, small font.Face
+	title, head, body, small, badge font.Face
 }
 
 // New returns a Renderer.
@@ -96,6 +96,10 @@ func New() (*Renderer, error) {
 	}
 
 	if fs.small, err = face(regular, 24); err != nil {
+		return nil, err
+	}
+
+	if fs.badge, err = face(bold, 24); err != nil {
 		return nil, err
 	}
 
@@ -150,6 +154,11 @@ type CardText struct {
 	Title string
 	// Head is the house and type line: "Shadows · Artifact".
 	Head string
+	// HouseIcon is the URL of the house icon before the head, or empty.
+	HouseIcon string
+	// Power and Armor are the numbers of the badges after the head. An
+	// empty number has no badge.
+	Power, Armor string
 	// Traits is the trait line under the head: "Human · Thief".
 	Traits string
 	// Body is the card text, one paragraph in each line.
@@ -168,8 +177,8 @@ func (r *Renderer) Card(ctx context.Context, key, url string, t CardText) ([]byt
 
 	dst := canvas()
 
-	if imgs := r.load(ctx, []string{url}); imgs[0] != nil {
-		img := imgs[0]
+	imgs := r.load(ctx, []string{url, t.HouseIcon})
+	if img := imgs[0]; img != nil {
 		h := Height - 60
 		w := h * img.Bounds().Dx() / max(img.Bounds().Dy(), 1)
 		draw.CatmullRom.Scale(
@@ -190,8 +199,8 @@ func (r *Renderer) Card(ctx context.Context, key, url string, t CardText) ([]byt
 	}
 
 	if t.Head != "" {
-		drawText(dst, r.faces.body, t.Head, x, y, muted)
-		y += 40
+		r.head(dst, t, imgs[1], x, y)
+		y += 44
 	}
 
 	for _, line := range wrap(r.faces.small, t.Traits, right-x) {
@@ -221,6 +230,32 @@ func (r *Renderer) Card(ctx context.Context, key, url string, t CardText) ([]byt
 	}
 
 	return r.store("card "+key, dst)
+}
+
+// head draws the house and type line with its baseline at y: the house
+// icon, the text, and the power and armor badges.
+func (r *Renderer) head(dst draw.Image, t CardText, house image.Image, x, y int) {
+	const icon = 40
+
+	// The middle of the icons lines up with the middle of the letters.
+	top := y - icon/2 - r.faces.body.Metrics().CapHeight.Ceil()/2
+
+	if house != nil {
+		draw.CatmullRom.Scale(dst, image.Rect(x, top, x+icon, top+icon),
+			house, house.Bounds(), draw.Over, nil)
+		x += icon + 10
+	}
+
+	drawText(dst, r.faces.body, t.Head, x, y, muted)
+	x += font.MeasureString(r.faces.body, t.Head).Ceil() + 16
+
+	if t.Power != "" {
+		x += r.badge(dst, false, x, top, icon, t.Power) + 6
+	}
+
+	if t.Armor != "" {
+		r.badge(dst, true, x, top, icon, t.Armor)
+	}
 }
 
 // paragraphs draws the paragraphs of body from y down, and stops at bottom.
@@ -278,6 +313,10 @@ func (r *Renderer) load(ctx context.Context, urls []string) []image.Image {
 	var wg sync.WaitGroup
 
 	for i, u := range urls {
+		if u == "" {
+			continue
+		}
+
 		if img, ok := r.cards.get(u); ok {
 			out[i] = img
 
