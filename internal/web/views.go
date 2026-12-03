@@ -340,6 +340,9 @@ type PrintView struct {
 	Flavor [][]TextPart
 	// Artist is the artist of the printing as a filter, or an empty value.
 	Artist Field
+	// Errors are the Master Vault data errors of the printing
+	// (card.Printing.Errors): "Blank art box".
+	Errors []string
 	// Set is the printing's set as a filter. The set chip switches the
 	// shown printing, and a funnel button next to it adds the term.
 	Set Field
@@ -498,6 +501,10 @@ func NewCardView(
 
 		if p.Artist != "" {
 			v.Sets[i].Artist = Field{Value: p.Artist, Term: ArtistTerm(p.Artist)}
+		}
+
+		for _, e := range p.Errors {
+			v.Sets[i].Errors = append(v.Sets[i].Errors, capitalize(e))
 		}
 
 		r := printRarity(p)
@@ -1047,7 +1054,8 @@ type SetRow struct {
 func setRows(prints []PrintView, shown int) []SetRow {
 	var out []SetRow
 
-	for _, p := range prints {
+	for i := range prints {
+		p := &prints[i]
 		key := p.Set.Term + " " + p.Full
 
 		if n := len(out); n > 0 && out[n-1].Main.Set.Term+" "+out[n-1].Main.Full == key {
@@ -1056,16 +1064,16 @@ func setRows(prints []PrintView, shown int) []SetRow {
 				r.Variants = append(r.Variants, r.Main)
 			}
 
-			r.Variants = append(r.Variants, p)
+			r.Variants = append(r.Variants, *p)
 
 			if p.Index == shown {
-				r.Main, r.Active = p, true
+				r.Main, r.Active = *p, true
 			}
 
 			continue
 		}
 
-		out = append(out, SetRow{Main: p, Active: p.Index == shown})
+		out = append(out, SetRow{Main: *p, Active: p.Index == shown})
 	}
 
 	return out

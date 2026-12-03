@@ -42,6 +42,20 @@ func TestChangedFlag(t *testing.T) {
 	}
 }
 
+// TestMVErrorFlag checks that is:mverror finds the card with a printing
+// that has a Master Vault error, and shows that printing.
+func TestMVErrorFlag(t *testing.T) {
+	r, err := engine(t).Search("is:mverror")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(r.Items) != 1 || r.Items[0].Card.ID != "troll-brobnar" ||
+		len(r.Items[0].Printing.Errors) == 0 {
+		t.Errorf("is:mverror = %d items", len(r.Items))
+	}
+}
+
 func TestFlagLabels(t *testing.T) {
 	l := Labels{"groups": {"skybeast": "Skybeast", "anomaly": "Anomaly"}}
 	for in, want := range map[string]string{

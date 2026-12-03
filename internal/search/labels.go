@@ -76,6 +76,7 @@ var flagNames = map[string]string{
 	FlagTokenCreature: "Token Creature",
 	FlagEvilTwin:      "Evil Twin",
 	FlagChanged:       "Text Changed",
+	FlagMVError:       "Master Vault error",
 	FlagNote:          "Has a note",
 	"copies2":         "Always 2+ copies",
 	"copies3":         "Always 3+ copies",

@@ -219,6 +219,14 @@ templ zoomDialog(v CardView, id string) {
 								@filterButton(p.Artist)
 							</dd>
 						}
+						if len(p.Errors) > 0 {
+							<dt data-print={ itoa(p.Index) } hidden?={ p.Index != v.Print }>Master Vault</dt>
+							<dd class="notes" data-print={ itoa(p.Index) } hidden?={ p.Index != v.Print }>
+								for _, e := range p.Errors {
+									<span class="note">{ e }</span>
+								}
+							</dd>
+						}
 					}
 				</dl>
 				for _, p := range v.Sets {

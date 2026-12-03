@@ -29,7 +29,7 @@ var printingFields = []string{
 }
 
 // printingFlags are the flags that test a printing, not the card.
-var printingFlags = []string{FlagAnomaly, FlagReprint, FlagChanged}
+var printingFlags = []string{FlagAnomaly, FlagReprint, FlagChanged, FlagMVError}
 
 // The flags that every dataset has. The houseless kind labels come from the
 // card data.
@@ -38,7 +38,10 @@ const (
 	FlagReprint = "reprint"
 	// FlagChanged marks a printing whose card text differs from the card
 	// text (card.Printing.Text): Master Vault changed the text of a reprint.
-	FlagChanged       = "changed"
+	FlagChanged = "changed"
+	// FlagMVError marks a printing with a Master Vault data error
+	// (card.Printing.Errors), for example a blank art box.
+	FlagMVError       = "mverror"
 	FlagHouseless     = "houseless"
 	FlagReference     = "reference"
 	FlagTokenCreature = "tokencreature"
@@ -275,9 +278,15 @@ func (e *Engine) flags(cards []card.Card) []query.Flag[*Entry] {
 				func(p *card.Printing) bool { return p.Text != "" },
 			)
 		}},
+		{Name: FlagMVError, Test: func(en *Entry) bool {
+			return slices.ContainsFunc(
+				en.Printings,
+				func(p *card.Printing) bool { return len(p.Errors) > 0 },
+			)
+		}},
 		{Name: FlagNote, Test: func(en *Entry) bool { return len(en.Card.Notes) > 0 }},
 	}
-	known := []string{FlagAnomaly, FlagReprint, FlagChanged, FlagNote}
+	known := []string{FlagAnomaly, FlagReprint, FlagChanged, FlagMVError, FlagNote}
 
 	for _, name := range []string{
 		FlagHouseless, FlagReference, FlagTokenCreature, FlagGigantic, FlagEvilTwin,

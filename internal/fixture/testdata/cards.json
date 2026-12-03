@@ -740,7 +740,8 @@
         "set": "vaultmasters2023",
         "number": "271",
         "rarity": "Common",
-        "mv_ids": []
+        "mv_ids": [],
+        "mv_errors": ["blank art box"]
       }
     ]
   },
