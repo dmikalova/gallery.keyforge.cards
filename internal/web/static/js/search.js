@@ -673,7 +673,7 @@
     }
   });
 
-  // The query syntax modal. It loads the text of /syntax/content one time,
+  // The search examples modal. It loads the text of /syntax/content one time,
   // so the modal and the /syntax page have one source.
   const syntaxModal = () => $("syntax-modal");
   let syntaxLoaded = false;

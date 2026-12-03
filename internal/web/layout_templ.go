@@ -461,7 +461,7 @@ func page(title, description string, v PageView, live bool) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<a class=\"button round help\" href=\"/syntax\" title=\"Query syntax (?)\" aria-label=\"Query syntax\"><span class=\"mark\">?</span> <span class=\"label\">Query syntax</span></a> <label class=\"button round icon theme-picker\" title=\"Theme\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<a class=\"button round help\" href=\"/syntax\" title=\"Search examples (?)\" aria-label=\"Search examples\"><span class=\"mark\">?</span> <span class=\"label\">Search examples</span></a> <label class=\"button round icon theme-picker\" title=\"Theme\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

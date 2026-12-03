@@ -5,7 +5,7 @@ package web
 // the feedback button, as on the search page, and example is the hint of the
 // search bar.
 templ SyntaxPage(feedback bool, example string) {
-	@page("Query syntax · KeyForge card gallery", "The query syntax of the KeyForge card gallery.", PageView{Feedback: feedback, Example: example}, false) {
+	@page("Search examples · KeyForge card gallery", "Search examples for the KeyForge card gallery.", PageView{Feedback: feedback, Example: example}, false) {
 		<main class="syntax">
 			@SyntaxContent()
 		</main>
@@ -15,7 +15,7 @@ templ SyntaxPage(feedback bool, example string) {
 // SyntaxContent is the text of the syntax page. The page and the syntax
 // modal (/syntax/content) both use it, so the text has one source.
 templ SyntaxContent() {
-	<h1 id="syntax-title">Query syntax</h1>
+	<h1 id="syntax-title">Search examples</h1>
 			<p>Type terms in the query box. Terms next to each other must all match. A term matches a card if one of the card's printings matches it. Each card shows its newest printing that the set, rarity, number, and flavor terms select.</p>
 			<table>
 				<thead><tr><th>Query</th><th>Meaning</th></tr></thead>
@@ -90,7 +90,7 @@ templ SyntaxContent() {
 					@row("+ -", "Make the cards larger or smaller.")
 					@row("⌘A, Ctrl+A", "In the query box, select the whole query as text, to copy it.")
 					@row("Tab, Enter", "Take the suggestion of the autocomplete list.")
-					@row("?", "Show the query syntax.")
+					@row("?", "Show the search examples.")
 				</tbody>
 			</table>
 }

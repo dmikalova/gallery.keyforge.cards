@@ -147,7 +147,7 @@ func TestSyntaxAndHealth(t *testing.T) {
 		h,
 		"/syntax",
 	); w.Code != http.StatusOK ||
-		!bytes.Contains(w.Body.Bytes(), []byte("Query syntax")) {
+		!bytes.Contains(w.Body.Bytes(), []byte("Search examples")) {
 		t.Errorf("syntax: %d", w.Code)
 	}
 

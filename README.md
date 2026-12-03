@@ -22,7 +22,7 @@ is a fan project and is not affiliated with Ghost Galaxy.
 | `GET /results`    | A search bar operation (type, Enter, facet), as events        |
 | `GET /card`       | The card view, or a random card of the query, as events       |
 | `GET /random?q=`  | A redirect to one random card of the query, without JS        |
-| `GET /syntax`     | The query syntax                                              |
+| `GET /syntax`     | The search examples                                           |
 | `GET /api/cards`  | The results as JSON, with absolute image URLs                 |
 | `GET /static/*`   | The embedded CSS, JS, fonts, and images                       |
 | `GET /health`     | The dataset version and card count, as JSON                   |

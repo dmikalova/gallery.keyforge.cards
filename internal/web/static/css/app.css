@@ -983,7 +983,7 @@ html:has(.syntax-modal:not([hidden])) {
 }
 
 
-/* The query syntax modal. It uses the card view's backdrop and box. */
+/* The search examples modal. It uses the card view's backdrop and box. */
 .syntax-modal {
   align-items: flex-start;
   z-index: 11;
