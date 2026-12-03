@@ -19,6 +19,7 @@ import (
 
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/cdproto/input"
+	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
@@ -161,8 +162,22 @@ func (c *checker) eval(js string) string {
 	return s
 }
 
+// open loads a page and waits for the body. It does not wait for the load
+// event: the images and the fonts come from the public bucket, and a slow
+// bucket would hold every step.
 func (c *checker) open(path string) {
-	c.must(chromedp.Run(c.ctx, chromedp.Navigate(c.base+path), chromedp.WaitReady("body")))
+	c.must(chromedp.Run(
+		c.ctx,
+		chromedp.ActionFunc(func(ctx context.Context) error {
+			_, _, errText, _, err := page.Navigate(c.base + path).Do(ctx)
+			if err == nil && errText != "" {
+				err = fmt.Errorf("navigate %s: %s", path, errText)
+			}
+
+			return err
+		}),
+		chromedp.WaitReady("body"),
+	))
 	c.wait(700 * time.Millisecond)
 }
 
