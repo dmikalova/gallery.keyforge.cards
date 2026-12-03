@@ -119,8 +119,10 @@ func FaviconHandler() http.Handler { return Site.Files.File(Site.Theme.DefaultFa
 var NoIndex = []string{"/api/", "/batch", "/results", "/random"}
 
 // RobotsHandler serves robots.txt: the shared public policy, and the
-// collage that link previews fetch.
-func RobotsHandler() http.Handler { return robots.Handler(robots.Extra("Allow: /og.jpg")) }
+// collage that link previews fetch, and the sitemap.
+func RobotsHandler() http.Handler {
+	return robots.Handler(robots.Extra("Allow: /og.jpg"), robots.Sitemap(Origin+"/sitemap.xml"))
+}
 
 // NoIndex reports whether the page shows a query. A search engine indexes
 // the empty search page and the card pages, not each query.

@@ -2,6 +2,9 @@ package web
 
 import (
 	"cmp"
+	"encoding/json"
+	"net/url"
+	"strconv"
 
 	"github.com/a-h/templ"
 	"github.com/dmikalova/mklv-ui/layout"
@@ -21,12 +24,19 @@ func frame(title, description string, v PageView, live bool) layout.Page {
 		Actions:     []layout.Action{randomAction(live), downloadAction(v.Query)},
 	}
 
-	if !v.NoIndex() {
+	// The canonical URL is the site origin and the routed path. It keeps
+	// only q of the query: a card page is its own canonical, and a query
+	// page (noindex) points at /?q=.
+	switch {
+	case v.Card != nil:
+		p.Path = CardPageURL(v.Card.ID)
+	case v.Query != "":
+		p.Path = "/?q=" + url.QueryEscape(v.Query)
+	default:
 		p.Path = cmp.Or(v.Path, "/")
-		if v.Card != nil {
-			p.Path = CardPageURL(v.Card.ID)
-		}
 	}
+
+	p.Head = jsonLD()
 
 	switch {
 	case v.Meta != nil:
@@ -79,4 +89,51 @@ func downloadAction(q string) layout.Action {
 		Href:   JSONURL(q),
 		Attrs:  templ.Attributes{"rel": "nofollow", "download": "cards.json"},
 	}
+}
+
+// eagerTiles is the number of tiles whose images load at once: about the
+// first screen of a desk. The first image is the largest paint, so it gets
+// a high fetch priority.
+const eagerTiles = 12
+
+// tileLoading returns the loading attribute of a tile image.
+func tileLoading(t Tile) string {
+	if t.Index < eagerTiles {
+		return "eager"
+	}
+
+	return "lazy"
+}
+
+// tileClick opens the card view of a tile in place. A click with a
+// modifier key, such as a new tab, follows the link to the card page.
+func tileClick(t Tile) string {
+	return "(evt.metaKey || evt.ctrlKey || evt.shiftKey || evt.altKey) || " +
+		"(evt.preventDefault(), @get('/card?id=" + QueryEscape(t.ID) + "&p=" + strconv.Itoa(t.Print) + "'))"
+}
+
+// Origin is the canonical origin of the site. The canonical links and
+// the sitemap use it, never the Host of a request.
+const Origin = "https://gallery.keyforge.cards"
+
+// jsonLD is the structured data of the site: a WebSite with a SearchAction,
+// so a search engine can offer the search of the gallery.
+func jsonLD() templ.Component {
+	b, err := json.Marshal(map[string]any{
+		"@context": "https://schema.org",
+		"@type":    "WebSite",
+		"name":     "KeyForge card gallery",
+		"url":      Origin + "/",
+		"potentialAction": map[string]any{
+			"@type":       "SearchAction",
+			"target":      Origin + "/?q={search_term_string}",
+			"query-input": "required name=search_term_string",
+		},
+	})
+	if err != nil {
+		return templ.NopComponent
+	}
+
+	// json.Marshal escapes <, > and &, so the text cannot end the script.
+	return templ.Raw(`<script type="application/ld+json">` + string(b) + `</script>`)
 }

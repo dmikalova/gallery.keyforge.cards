@@ -17,6 +17,7 @@ import (
 	"github.com/dmikalova/mklv-ui/feedback"
 	"github.com/dmikalova/mklv-ui/layout"
 	"github.com/dmikalova/mklv-ui/robots"
+	"github.com/dmikalova/mklv-ui/sitemap"
 	"github.com/dmikalova/project-standards/web/compress"
 	"github.com/starfederation/datastar-go/datastar"
 
@@ -94,6 +95,11 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /robots.txt", web.RobotsHandler())
 	mux.Handle("GET /manifest.webmanifest", web.ManifestHandler())
 	mux.Handle("GET /favicon.svg", web.FaviconHandler())
+
+	sm := sitemap.Handler(s.sitemapURLs)
+	mux.Handle("GET "+sitemap.Path, sm)
+	mux.Handle("GET "+sitemap.PartPattern, sm)
+
 	// Every other path gets the 404 page in the page shell.
 	mux.Handle("GET /", layout.NotFoundHandler(web.WithFeedback(s.feedback.Enabled())))
 

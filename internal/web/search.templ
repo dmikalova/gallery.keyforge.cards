@@ -11,8 +11,9 @@ templ SearchPage(v PageView) {
 			}
 			@ResultsView(v.Results)
 			if v.Card != nil {
-				@Zoom(*v.Card)
+				@zoomDialog(*v.Card, "zoom", true)
 			} else {
+				<h1 class="mk-sr">{ PageTitle(v.Query) }</h1>
 				<div id="zoom" class="zoom" hidden></div>
 			}
 			<div id="zoom-next" hidden></div>
@@ -121,24 +122,36 @@ templ facetLink(c FacetLink) {
 	</li>
 }
 
-// Tiles is a run of result tiles. A batch appends it to the grid.
+// Tiles is a run of result tiles. A batch appends it to the grid. Each
+// tile is a link to its card page, so a crawler and a new tab reach the
+// card. A plain click opens the card view in place.
 templ Tiles(tiles []Tile) {
 	for _, t := range tiles {
-		<button
-			type="button"
+		<a
 			class="tile"
+			href={ templ.SafeURL(CardPageURL(t.ID)) }
 			data-i={ strconv.Itoa(t.Index) }
 			data-id={ t.ID }
 			data-p={ strconv.Itoa(t.Print) }
 			title={ t.Title + " (" + t.Caption + ")" }
-			data-on:click={ "@get('/card?id=" + QueryEscape(t.ID) + "&p=" + strconv.Itoa(t.Print) + "')" }
+			data-on:click={ tileClick(t) }
 		>
 			if t.Image != "" {
-				<img src={ t.Image } alt={ t.Title } loading="lazy" decoding="async" width="300" height="420"/>
+				<img
+					src={ t.Image }
+					alt={ t.Title }
+					loading={ tileLoading(t) }
+					if t.Index == 0 {
+						fetchpriority="high"
+					}
+					decoding="async"
+					width="300"
+					height="420"
+				/>
 			} else {
 				<span class="noimage">{ t.Title }</span>
 			}
-		</button>
+		</a>
 	}
 }
 
@@ -156,7 +169,7 @@ templ Sentinel(next string) {
 // card. A click on a set shows that printing's image and flavor text. A
 // click on a card name or a related card opens that card.
 templ Zoom(v CardView) {
-	@zoomDialog(v, "zoom")
+	@zoomDialog(v, "zoom", false)
 }
 
 // ZoomNext is the card view that replaces an open card view: the next
@@ -164,12 +177,13 @@ templ Zoom(v CardView) {
 // swaps it in when its image is loaded, so the view does not flash.
 templ ZoomNext(v CardView) {
 	<div id="zoom-next" hidden>
-		@zoomDialog(v, "zoom-pending")
+		@zoomDialog(v, "zoom-pending", false)
 	</div>
 }
 
-// zoomDialog is the card view with the element ID id.
-templ zoomDialog(v CardView, id string) {
+// zoomDialog is the card view with the element ID id. h1 makes the card
+// name the heading of the page, on a card page.
+templ zoomDialog(v CardView, id string, h1 bool) {
 	<div id={ id } class="zoom" role="dialog" aria-modal="true" aria-label={ v.Title } data-card={ v.ID }>
 		<div class="zoom-card">
 			<figure class="zoom-image">
@@ -185,7 +199,11 @@ templ zoomDialog(v CardView, id string) {
 						<path d="M6 6l12 12M18 6L6 18"></path>
 					</svg>
 				</button>
-				<h2>{ v.Title }</h2>
+				if h1 {
+					<h1>{ v.Title }</h1>
+				} else {
+					<h2>{ v.Title }</h2>
+				}
 				<dl>
 					@filterRow("House", []Field{v.House})
 					@filterRow("Type", []Field{v.Type})

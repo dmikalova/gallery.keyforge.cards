@@ -203,29 +203,30 @@ main {
   accent-color: var(--primary);
   appearance: none;
   -webkit-appearance: none;
-  height: 6px;
-  border-radius: 3px;
+  /* The box is 24px tall, a tap target. The track is 6px in its middle. */
+  height: 24px;
+  border-radius: 0;
   background: linear-gradient(
     to right,
     var(--primary) var(--fill, 33%),
     var(--card) var(--fill, 33%)
-  );
+  ) center / 100% 6px no-repeat;
   cursor: pointer;
 }
 
 .size input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--primary);
   border: none;
 }
 
 .size input[type="range"]::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--primary);
   border: none;
@@ -332,6 +333,9 @@ main {
    size slider. The focus outline follows the radius. */
 .tile {
   position: relative;
+  display: block;
+  color: inherit;
+  text-decoration: none;
   padding: 0;
   border: 0;
   background: none;
@@ -453,6 +457,7 @@ html:has(.zoom:not([hidden])) {
   min-width: 0;
 }
 
+.zoom-info h1,
 .zoom-info h2 {
   font-family: "TeutonFett", sans-serif;
   padding-right: 2.5rem;
@@ -1029,6 +1034,8 @@ mark.diff {
   align-items: center;
   gap: 0.35rem;
   width: 100%;
+  /* At least 24px tall, a tap target. */
+  min-height: 24px;
   padding: 0;
   border: none;
   background: none;
@@ -1200,4 +1207,10 @@ select:focus {
 
 .mk-help-content .syntax table {
   font-size: 0.9rem;
+}
+
+/* On a card page the card name is the h1 of the page. It looks like the
+   h2 of the card view. */
+.zoom-info h1 {
+  font-size: 1.5em;
 }

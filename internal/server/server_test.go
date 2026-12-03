@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/xml"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -489,4 +490,131 @@ func TestFrame(t *testing.T) {
 	if strings.Contains(page, "<footer") {
 		t.Error("the page has a footer")
 	}
+}
+
+// TestSEO checks the canonical links, the sitemap, robots.txt, the headings,
+// the tile links, the image loading, and the structured data.
+func TestSEO(t *testing.T) {
+	h := handler(t)
+
+	canonical := func(target string) string {
+		body := get(t, h, target).Body.String()
+		const tag = `<link rel="canonical" href="`
+
+		_, after, ok := strings.Cut(body, tag)
+		if !ok {
+			return ""
+		}
+
+		rest := after
+
+		end, _, _ := strings.Cut(rest, `"`)
+
+		return end
+	}
+
+	for target, want := range map[string]string{
+		"/":                                "https://gallery.keyforge.cards/",
+		"/card/troll-brobnar?utm_source=x": "https://gallery.keyforge.cards/card/troll-brobnar",
+		"/?q=h%3Adis&at=40&utm_source=x":   "https://gallery.keyforge.cards/?q=house%3Adis",
+		"/syntax?utm_source=x":             "https://gallery.keyforge.cards/syntax",
+		"/no-such-page":                    "",
+	} {
+		if got := canonical(target); got != want {
+			t.Errorf("%s: canonical %q, want %q", target, got, want)
+		}
+	}
+
+	if body := get(t, h, "/card/troll-brobnar").Body.String(); !strings.Contains(
+		body,
+		`<meta property="og:url" content="https://gallery.keyforge.cards/card/troll-brobnar">`,
+	) {
+		t.Error("the card page has no og:url")
+	}
+
+	w := get(t, h, "/sitemap.xml")
+	if w.Code != http.StatusOK ||
+		!strings.HasPrefix(w.Header().Get("Content-Type"), "application/xml") {
+		t.Fatalf("sitemap: %d %q", w.Code, w.Header().Get("Content-Type"))
+	}
+
+	var set struct {
+		URLs []struct {
+			Loc string `xml:"loc"`
+		} `xml:"url"`
+	}
+	if err := xml.Unmarshal(w.Body.Bytes(), &set); err != nil {
+		t.Fatal(err)
+	}
+
+	locs := map[string]bool{}
+	for _, u := range set.URLs {
+		locs[u.Loc] = true
+	}
+
+	res, err := testSource(t).Engine().Search("")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cards := map[string]bool{}
+	for _, it := range res.Items {
+		cards[it.Card.ID] = true
+		if !locs["https://gallery.keyforge.cards/card/"+url.PathEscape(it.Card.ID)] {
+			t.Errorf("the sitemap has no card %s", it.Card.ID)
+		}
+	}
+
+	if !locs["https://gallery.keyforge.cards/"] || len(locs) != len(cards)+1 {
+		t.Errorf("the sitemap has %d URLs, want / and %d cards", len(locs), len(cards))
+	}
+
+	if body := get(t, h, "/robots.txt").Body.String(); !strings.Contains(
+		body, "Sitemap: https://gallery.keyforge.cards/sitemap.xml",
+	) {
+		t.Error("robots.txt has no Sitemap line")
+	}
+
+	page := get(t, h, "/").Body.String()
+	if n := strings.Count(page, "<h1"); n != 1 {
+		t.Errorf("the search page has %d h1, want 1", n)
+	}
+
+	card := get(t, h, "/card/troll-brobnar").Body.String()
+	if n := strings.Count(card, "<h1"); n != 1 || !strings.Contains(card, "<h1>Troll</h1>") {
+		t.Errorf("the card page has %d h1, or the card name is not the h1", n)
+	}
+
+	for _, want := range []string{
+		`<a class="tile" href="/card/`,
+		`loading="eager" fetchpriority="high"`,
+		`<script type="application/ld+json">`,
+		`"@type":"SearchAction"`,
+		`"target":"https://gallery.keyforge.cards/?q={search_term_string}"`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the search page has no %s", want)
+		}
+	}
+
+	if n := strings.Count(page, `fetchpriority="high"`); n != 1 {
+		t.Errorf("%d images have a high fetch priority, want 1", n)
+	}
+}
+
+// testSource returns the fixture source.
+func testSource(t *testing.T) *catalog.Static {
+	t.Helper()
+
+	ds, err := fixture.Dataset()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src, err := catalog.NewStatic(ds)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return src
 }

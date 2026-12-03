@@ -110,6 +110,7 @@ func run(base, out string, w width) bool {
 	c.helpDialog()
 	c.noScriptMode()
 	c.notFound()
+	c.tileLinks()
 	c.flagsAndChips()
 	c.activeHighlight()
 	c.typeOrder()

@@ -281,3 +281,30 @@ func (c *checker) headerOneLine() {
 
 	c.must(chromedp.Run(c.ctx, emulation.SetDeviceMetricsOverride(c.w.w, c.w.h, 2, c.w.mobile)))
 }
+
+// tileLinks checks that a tile is a link to its card page, that a plain
+// click opens the card view in place, and that the tap targets are 24px
+// tall or more.
+func (c *checker) tileLinks() {
+	c.search("")
+	href := c.eval(`document.querySelector('.grid a.tile')?.getAttribute('href') || ''`)
+	c.expect("a tile links to its card page", strings.HasPrefix(href, "/card/"), href)
+	c.click(".grid .tile")
+	got := c.eval(`location.pathname + ' ' + String(!document.getElementById('zoom').hidden)`)
+	c.expect("a click on a tile opens the card view in place", got == "/ true", got)
+	c.eval(
+		`(() => { document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); return '' })()`,
+	)
+	c.wait(300 * time.Millisecond)
+
+	sizes := c.eval(
+		`[document.querySelector('.facet-sort'), document.querySelector('.size input[type=range]')].map(e => e ? Math.round(e.getBoundingClientRect().height) : 0).join(',')`,
+	)
+	ok := true
+	for _, s := range strings.Split(sizes, ",") {
+		var n int
+		_, _ = fmt.Sscan(s, &n)
+		ok = ok && n >= 24
+	}
+	c.expect("the facet sort and the size slider are 24px tall or more", ok, sizes)
+}
