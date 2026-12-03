@@ -480,6 +480,22 @@ func (c *checker) evalAsync(js string) string {
 	return s
 }
 
+// waitFor runs a script every 100 ms until it returns true, for up to 5
+// seconds. It fails the check named label if the script never returns true.
+func (c *checker) waitFor(label, js string) {
+	for range 50 {
+		var ok bool
+		c.must(chromedp.Run(c.ctx, chromedp.Evaluate(js, &ok)))
+		if ok {
+			return
+		}
+
+		c.wait(100 * time.Millisecond)
+	}
+
+	c.fail(label, "timed out: "+js)
+}
+
 // jsClick clicks the first element that matches the selector with a script,
 // so a missing element fails the check at once instead of waiting.
 func (c *checker) jsClick(sel string) {
@@ -622,8 +638,17 @@ func (c *checker) facetCountsMatch() {
 				continue
 			}
 
-			c.jsClick(`.facet a[data-check="1"]`)
-			c.wait(1200 * time.Millisecond)
+			// The swap of the results replaces the marked row, so the mark
+			// goes away when the new results are on the page.
+			before := c.eval(`location.search`)
+			c.eval(
+				`(() => { document.querySelector('.facet a[data-check="1"]').click(); return '' })()`,
+			)
+			c.waitFor(
+				"results after a facet click",
+				`location.search !== `+strconv.Quote(before)+
+					` && !document.querySelector('[data-check]') && !!document.querySelector('.count')`,
+			)
 			got := c.count()
 			c.expect(
 				fmt.Sprintf("%q: %s %s count matches its click", q, name, label),
