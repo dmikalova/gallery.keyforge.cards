@@ -2,6 +2,9 @@
 // of the search page. Datastar loads the results and the card view. This
 // file only reacts to the user.
 (() => {
+  // A page without the search page frame, such as the 404 page, needs
+  // nothing of this file.
+  if (!document.documentElement.dataset.size) return;
   "use strict";
 
   const sizeKey = "kfsearch.size";
@@ -266,9 +269,8 @@
     opened(id) {
       const z = zoom();
       if (!z) return;
-      // One modal at a time: the card view replaces the syntax modal.
-      const sm = document.getElementById("syntax-modal");
-      if (sm) sm.hidden = true;
+      // One modal at a time: the card view replaces an open dialog.
+      for (const d of document.querySelectorAll("dialog[open]")) d.close();
       const wasOpen = !z.hidden;
       z.hidden = false;
       if (id && cardParam() !== id && !fromHistory) {
@@ -578,18 +580,24 @@
     l: () => move(1, 0),
     k: () => move(0, -1),
     j: () => move(0, 1),
-    r: () => {
-      opener = null;
-      // A random card in the open view replaces its history entry, as a
-      // step through the results does.
-      stepping = !zoom()?.hidden;
-      $("random")?.click();
-    },
-    "?": () => openSyntax(),
     "+": () => setSize(current() + grow()),
     "=": () => setSize(current() + grow()),
     "-": () => setSize(current() - grow()),
   };
+
+  // The standard keys (/, ?, r, t, Esc) are in ui.js of mklv-ui. The
+  // gallery sets its own r: a random card in the open view replaces its
+  // history entry, as a step through the results does.
+  if (globalThis.mklvUI) {
+    globalThis.mklvUI.keys.r = () => {
+      opener = null;
+      stepping = !zoom()?.hidden;
+      $("random")?.click();
+    };
+  }
+
+  // A dialog of the header opens over the page: the card view closes.
+  document.addEventListener("mklv:open", () => closeZoom());
 
   // The search bar's keys run in the capture phase, before Datastar's
   // Enter handler, so the autocomplete list can take Enter and Tab.
@@ -631,29 +639,18 @@
   }, true);
 
   document.addEventListener("keydown", (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // ui.js of mklv-ui runs first. A key that it took is done.
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "Escape") {
-      setMenu(false);
-      if (closeFeedback()) return;
-      if (closeSyntax()) return;
+      if (document.querySelector("dialog[open]")) return;
       if (closeZoom()) return;
       if (typing(e.target)) e.target.blur();
       return;
     }
     if (typing(e.target)) return;
-    // With the syntax modal open, the arrow keys scroll it, and the other
-    // shortcuts wait.
-    const sm = syntaxModal();
-    if (sm && !sm.hidden) return;
-    const fm = feedbackModal();
-    if (fm && !fm.hidden) return;
-    if (e.key === "/") {
-      e.preventDefault();
-      const q = input();
-      q.focus();
-      q.select();
-      return;
-    }
+    // With a dialog open, the arrow keys scroll it, and the other shortcuts
+    // wait.
+    if (document.querySelector("dialog[open]")) return;
     const z = zoom();
     // In the card view the left and right arrow keys step through the
     // results.
@@ -662,10 +659,8 @@
       stepCard(e.key === "ArrowRight" ? 1 : -1);
       return;
     }
-    // r opens a random card in the open view; the other keys close it.
-    if (z && !z.hidden && e.key !== "?" && e.key !== "r") {
-      closeZoom();
-    }
+    // The other keys close the card view.
+    if (z && !z.hidden) closeZoom();
     const f = keys[e.key];
     if (f) {
       e.preventDefault();
@@ -673,135 +668,7 @@
     }
   });
 
-  // The search examples modal. It loads the text of /syntax/content one time,
-  // so the modal and the /syntax page have one source.
-  const syntaxModal = () => $("syntax-modal");
-  let syntaxLoaded = false;
-  let syntaxOpener = null;
-  const openSyntax = async () => {
-    const m = syntaxModal();
-    if (!m) {
-      location.href = "/syntax";
-      return;
-    }
-    if (!syntaxLoaded) {
-      try {
-        const r = await fetch("/syntax/content");
-        if (!r.ok) throw new Error(r.statusText);
-        $("syntax-body").innerHTML = await r.text();
-        syntaxLoaded = true;
-      } catch {
-        location.href = "/syntax";
-        return;
-      }
-    }
-    closeZoom();
-    syntaxOpener = document.activeElement;
-    m.hidden = false;
-    m.querySelector(".zoom-close")?.focus({ preventScroll: true });
-  };
-  const closeSyntax = () => {
-    const m = syntaxModal();
-    if (!m || m.hidden) return false;
-    m.hidden = true;
-    syntaxOpener?.focus?.({ preventScroll: true });
-    syntaxOpener = null;
-    return true;
-  };
-
-
-  // The phone menu: the menu button opens the header buttons as a list.
-  const actions = () => $("actions");
-  const setMenu = (open) => {
-    const a = actions();
-    if (!a) return;
-    a.classList.toggle("open", open);
-    $("menu")?.setAttribute("aria-expanded", String(open));
-  };
-
-  // The feedback form posts the message and the page URL to the server,
-  // which sends them to the maintainer (internal/feedback).
-  const feedbackModal = () => $("feedback-modal");
-  let feedbackOpener = null;
-  const openFeedback = () => {
-    const m = feedbackModal();
-    if (!m) return;
-    closeZoom();
-    closeSyntax();
-    feedbackOpener = document.activeElement;
-    m.hidden = false;
-    $("feedback-status").textContent = "";
-    $("feedback-text")?.focus({ preventScroll: true });
-  };
-  const closeFeedback = () => {
-    const m = feedbackModal();
-    if (!m || m.hidden) return false;
-    m.hidden = true;
-    feedbackOpener?.focus?.({ preventScroll: true });
-    feedbackOpener = null;
-    return true;
-  };
-
-  document.addEventListener("submit", async (e) => {
-    if (e.target.id !== "feedback-form") return;
-    e.preventDefault();
-    const text = $("feedback-text");
-    const status = $("feedback-status");
-    const send = e.target.querySelector("button[type=submit]");
-    const message = text.value.trim();
-    if (!message) return;
-    send.disabled = true;
-    status.textContent = "Sending…";
-    try {
-      const r = await fetch("/api/feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, page: location.href }),
-      });
-      if (!r.ok) throw new Error((await r.text()).trim() || r.statusText);
-      text.value = "";
-      status.textContent = "Thank you! The feedback is sent.";
-      setTimeout(closeFeedback, 1500);
-    } catch (err) {
-      status.textContent = `Not sent: ${err.message}`;
-    } finally {
-      send.disabled = false;
-    }
-  });
-
   document.addEventListener("click", (e) => {
-    // The menu button opens and closes the menu. A click on a menu item or
-    // outside the menu closes it.
-    if (e.target.closest("#menu")) {
-      setMenu(!actions()?.classList.contains("open"));
-      return;
-    }
-    if (actions()?.classList.contains("open") && !e.target.closest(".menu-items .help, #feedback, .theme-picker")) {
-      setMenu(false);
-    }
-    if (e.target.closest("#feedback")) {
-      setMenu(false);
-      openFeedback();
-      return;
-    }
-    const fm = feedbackModal();
-    if (fm && !fm.hidden && fm.contains(e.target)) {
-      if (e.target === fm || e.target.closest(".zoom-close")) closeFeedback();
-      return;
-    }
-    const sm = syntaxModal();
-    if (sm && !sm.hidden && sm.contains(e.target)) {
-      // The backdrop or the close button closes the modal. A click in the
-      // text does not, so the user can select text.
-      if (e.target === sm || e.target.closest(".zoom-close")) closeSyntax();
-      return;
-    }
-    const help = e.target.closest("a.help");
-    if (help && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
-      e.preventDefault();
-      openSyntax();
-      return;
-    }
     const li = e.target.closest("#ac li");
     if (li) {
       e.preventDefault();
@@ -964,26 +831,11 @@
 
   // ---- The header height ----------------------------------------------
 
-  // The header stays on the screen. The card view starts below it, so the
-  // user can type a new query with a card open.
-  const header = document.querySelector("header.top");
-  const setTop = () => {
-    if (header) {
-      document.documentElement.style.setProperty("--top-h", `${header.offsetHeight}px`);
-    }
-  };
-  if (header && "ResizeObserver" in window) new ResizeObserver(setTop).observe(header);
-
-  // On a phone, the header is one line after the user scrolls down: the
-  // site name hides, and the menu button sits next to the search bar
-  // (html.scrolled in the CSS). The two thresholds keep the header from
-  // flipping while its own height changes.
-  const setScrolled = () => {
-    const html = document.documentElement;
-    if (window.scrollY > 80) html.classList.add("scrolled");
-    else if (window.scrollY < 10) html.classList.remove("scrolled");
-  };
-  window.addEventListener("scroll", setScrolled, { passive: true });
+  // The header of mklv-ui stays on the screen. ui.js keeps its height in
+  // --mk-top and makes it one line on a phone after a scroll down. The card
+  // view starts below it, so the user can type a new query with a card
+  // open.
+  const header = document.getElementById("mk-header");
 
   // ---- The place in the results ----------------------------------------
 
@@ -1052,7 +904,6 @@
   };
 
   document.addEventListener("DOMContentLoaded", () => {
-    setTop();
     // A page that opens with a card (?card=ID) gets a results entry under
     // the card entry, so that closing the card view goes to the results.
     // A card page (/card/ID) becomes the search URL with card=ID, which

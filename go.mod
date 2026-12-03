@@ -1,12 +1,12 @@
 module github.com/dmikalova/keyforge-gallery
 
-go 1.27.2
-
-toolchain go1.27.4
+go 1.27.4
 
 require (
 	github.com/a-h/templ v0.3.1118
 	github.com/dmikalova/keyforge-data v1.61.0
+	github.com/dmikalova/keyforge-ui v0.1.0
+	github.com/dmikalova/mklv-ui v0.10.0
 	github.com/dmikalova/project-standards v1.39.1
 	github.com/dop251/goja v0.0.0-20261125210501-5e92a7e24d0c
 	github.com/magefile/mage v1.17.2
@@ -18,6 +18,7 @@ require (
 require (
 	github.com/BurntSushi/toml v1.6.0 // indirect
 	github.com/CAFxX/httpcompression v0.0.9 // indirect
+	github.com/Nadim147c/material/v3 v3.1.2 // indirect
 	github.com/a-h/parse v0.0.42 // indirect
 	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/cenkalti/backoff/v4 v4.3.0 // indirect

@@ -80,47 +80,6 @@ code {
   color: var(--muted);
 }
 
-/* Header */
-
-/* The header stays at the top of the screen, above the card view, so the
-   user can type a new query at any time. */
-.top {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  /* In the installed app the page runs under the status bar and around
-     the notch (viewport-fit=cover), so the header keeps clear of them. */
-  padding: max(0.75rem, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0.75rem
-    max(16px, env(safe-area-inset-left));
-  border-bottom: 1px solid var(--card);
-  background: var(--surface);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: "TeutonFett", serif;
-  font-size: 1.4rem;
-  color: var(--primary);
-  text-decoration: none;
-}
-
-.brand .wordmark {
-  font-size: 1.6rem;
-  letter-spacing: 0.02em;
-  line-height: 1;
-}
-
-.brand .sub {
-  font-size: 1rem;
-  color: var(--muted);
-}
-
 .query {
   flex: 1 1 320px;
   display: flex;
@@ -199,98 +158,6 @@ code {
 
 .qerror:empty {
   display: none;
-}
-
-.actions {
-  position: relative;
-  display: flex;
-  gap: 0.5rem;
-}
-
-/* The buttons of the header: round icons in one row. Their words show only
-   in the menu. */
-.menu-items {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.actions .menu-toggle,
-.menu-items .round .label {
-  display: none;
-}
-
-/* Below 860px the header buttons do not fit on the line of the search bar.
-   The menu button opens them as a list under it. */
-@media (max-width: 860px) {
-  .actions .menu-toggle {
-    display: inline-grid;
-  }
-
-  .menu-items {
-    display: none;
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 40;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.25rem;
-    min-width: 12rem;
-    padding: 0.35rem;
-    border: 1px solid var(--muted);
-    border-radius: var(--radius);
-    background: var(--card);
-    box-shadow: 0 6px 18px rgb(0 0 0 / 40%);
-  }
-
-  .actions.open .menu-items {
-    display: flex;
-  }
-
-  .menu-items .button,
-  .menu-items .round {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    width: auto;
-    height: auto;
-    padding: 0.5rem 0.7rem;
-    border: none;
-    border-radius: var(--radius);
-    background: none;
-    font: inherit;
-    text-align: left;
-  }
-
-  .menu-items .button:hover,
-  .menu-items .button:focus-visible {
-    background: var(--surface);
-  }
-
-  .menu-items .label,
-  .menu-items .round .label {
-    display: inline;
-  }
-
-  .menu-items .help .mark {
-    display: inline-grid;
-    place-items: center;
-    width: 18px;
-    font-weight: bold;
-  }
-}
-
-/* A round button: the same width and height, so it is a circle. */
-.round {
-  display: inline-grid;
-  place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  padding: 0;
-  border-radius: 50%;
-  line-height: 1;
-  flex: none;
 }
 
 /* Search page */
@@ -512,7 +379,7 @@ main {
 
 .zoom {
   position: fixed;
-  inset: var(--top-h, 0px) 0 0 0;
+  inset: var(--mk-top, 0px) 0 0 0;
   background: rgb(0 0 0 / 80%);
   display: flex;
   align-items: center;
@@ -522,10 +389,9 @@ main {
   z-index: 10;
 }
 
-/* An open card view or syntax page holds the page still: a drag on the
+/* An open card view holds the page still: a drag on the
    backdrop does not scroll the cards under it. */
-html:has(.zoom:not([hidden])),
-html:has(.syntax-modal:not([hidden])) {
+html:has(.zoom:not([hidden])) {
   overflow: hidden;
 }
 
@@ -534,8 +400,7 @@ html:has(.syntax-modal:not([hidden])) {
    always scrolls by at least 1px (the ::after spacer), and the overscroll
    stays in it, so a drag does not move the cards under it. */
 @media (pointer: coarse) {
-  html:has(.zoom:not([hidden])),
-  html:has(.syntax-modal:not([hidden])) {
+  html:has(.zoom:not([hidden])) {
     overflow: visible;
   }
 
@@ -771,12 +636,6 @@ html:has(.syntax-modal:not([hidden])) {
   vertical-align: top;
 }
 
-.foot {
-  padding: 1rem 16px;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
 @media (max-width: 720px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
@@ -785,30 +644,6 @@ html:has(.syntax-modal:not([hidden])) {
   /* The size slider sets the number of columns (search.js). */
   .grid {
     grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
-  }
-
-  .query {
-    flex-basis: 100%;
-    order: 3;
-  }
-
-  .brand {
-    margin-right: auto;
-  }
-
-  /* After a scroll down the header is one line: the search bar and the
-     menu button (search.js sets html.scrolled). */
-  html.scrolled .top .brand {
-    display: none;
-  }
-
-  html.scrolled .top .query {
-    flex: 1 1 0;
-    order: 0;
-  }
-
-  html.scrolled .top .actions {
-    order: 1;
   }
 
   /* The count and the slider sit in one row above the facets, and the
@@ -982,40 +817,6 @@ html:has(.syntax-modal:not([hidden])) {
   margin-right: 0.3em;
 }
 
-
-/* The search examples modal. It uses the card view's backdrop and box. */
-.syntax-modal {
-  align-items: flex-start;
-  z-index: 11;
-}
-
-.syntax-card {
-  position: relative;
-  display: block;
-  width: min(820px, 100%);
-  padding: 1rem 1.25rem 1.5rem;
-}
-
-.syntax-card .zoom-close {
-  top: 0.75rem;
-  right: 0.75rem;
-}
-
-.syntax-card .syntax h1 {
-  margin-top: 0;
-  padding-right: 2.5rem;
-}
-
-@media (max-width: 720px) {
-  .syntax-card {
-    padding: 0.75rem;
-  }
-
-  .syntax-card table {
-    font-size: 0.85rem;
-  }
-}
-
 /* A value in the card view is a filter button: it reads as text, and a
    hover or a mark shows that a click filters on it. */
 .zoom dd.filters {
@@ -1177,51 +978,6 @@ mark.diff {
   display: block;
 }
 
-/* The feedback form. It uses the card view's backdrop and box. */
-.feedback-modal {
-  z-index: 11;
-}
-
-.feedback-card {
-  position: relative;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.6rem;
-  width: min(520px, 100%);
-}
-
-.feedback-card h2 {
-  margin: 0;
-}
-
-.feedback-help {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.feedback-card textarea {
-  width: 100%;
-  resize: vertical;
-  padding: 0.5rem;
-  border: 1px solid var(--muted);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--on-surface);
-  font: inherit;
-}
-
-.feedback-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-#feedback-status {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
 /* The mark on a set chip whose printing shows another printing's art. */
 .maverick-note {
   margin-left: 0.2rem;
@@ -1329,34 +1085,6 @@ mark.diff {
   }
 }
 
-/* The theme picker is a round palette button on a desk, and a row with the
-   palette and the word Theme in the menu. The list of themes lies over the
-   button without a look of its own, so a click opens the list. theme.js
-   fills the list, so the picker hides while the list is empty. */
-.theme-picker {
-  position: relative;
-  color: var(--on-surface);
-  cursor: pointer;
-}
-
-.theme-picker:has(select:empty) {
-  display: none;
-}
-
-.theme-picker select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.theme-picker:focus-within {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
 /* Every focus mark uses the theme color. */
 :root {
   accent-color: var(--primary);
@@ -1462,4 +1190,14 @@ select:focus {
   height: 1.15em;
   margin: 0 0.05em;
   vertical-align: -0.2em;
+}
+
+/* The search examples in the Help dialog of mklv-ui. The dialog has its own
+   title, so the text needs no heading of its own. */
+.mk-help-content .syntax h1 {
+  display: none;
+}
+
+.mk-help-content .syntax table {
+  font-size: 0.9rem;
 }

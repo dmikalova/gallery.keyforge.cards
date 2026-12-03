@@ -110,7 +110,8 @@ func (s *Server) live(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !send("the download link", sse.PatchElementTempl(web.DownloadLink(q))) {
+	if !send("the download link", sse.PatchElementTempl(web.DownloadLink(q))) ||
+		!send("the download item", sse.PatchElementTempl(web.DownloadItem(q))) {
 		return
 	}
 

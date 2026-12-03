@@ -12,12 +12,7 @@ The open work for gallery.keyforge.cards. The vocabulary is in
 - Add card ratings as a new numeric field.
 - Add a table view and a CSV export.
 
-## Launch
+## Before sharing
 
-- Add a link to the gallery in the keyfordle footer.
-
-## Follow-ups
-
-- Move the web app manifest handler and the app head tags to a shared
-  `web/pwa` package in project-standards, next to `web/compress` and
-  `web/ratelimit`. Other sites can then use it.
+- Review the gallery on a phone and on a desk, in dark mode and in light
+  mode. The gallery is the pilot of the mklv-ui page frame.

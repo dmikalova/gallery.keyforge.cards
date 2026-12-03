@@ -118,6 +118,9 @@ type PageView struct {
 	// Example is the one-term query that the empty search bar shows as a
 	// hint. The server picks one at random for each page load.
 	Example string
+	// Path is the canonical path of a page that is not the search page,
+	// such as "/syntax".
+	Path string
 }
 
 // Signals returns the Datastar signals of the page: the query text.

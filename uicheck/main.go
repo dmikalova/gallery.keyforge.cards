@@ -97,6 +97,7 @@ func run(base, out string, w width) bool {
 	})
 
 	c.must(chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(w.w, w.h, 2, w.mobile)))
+	c.scheme("dark")
 
 	c.pageRenders()
 	c.marks()
@@ -104,6 +105,11 @@ func run(base, out string, w width) bool {
 	c.sliderKeepsItsPlace()
 	c.facetCountsMatch()
 	c.header()
+	c.themeDialog()
+	c.aboutDialog()
+	c.helpDialog()
+	c.noScriptMode()
+	c.notFound()
 	c.flagsAndChips()
 	c.activeHighlight()
 	c.typeOrder()
@@ -118,6 +124,7 @@ func run(base, out string, w width) bool {
 	c.sortPanel()
 	c.houseVariants()
 	c.iconSizes()
+	c.modes()
 
 	if !w.mobile {
 		c.headerOneLine()
@@ -659,36 +666,6 @@ func (c *checker) facetCountsMatch() {
 	}
 }
 
-// header checks the header buttons: a menu on a phone, and a Random icon
-// on a narrow header.
-func (c *checker) header() {
-	c.search("")
-
-	if c.w.mobile {
-		hidden := c.eval(`getComputedStyle(document.getElementById('menu-items')).display`)
-		c.expect("phone menu starts closed", hidden == "none", hidden)
-		c.click("#menu")
-		shown := c.eval(`getComputedStyle(document.getElementById('menu-items')).display`)
-		label := c.eval(`getComputedStyle(document.querySelector('#random .label')).display`)
-		c.expect("menu button opens the menu", shown == "flex" && label != "none", shown+" "+label)
-		c.shot("menu")
-		c.click("#menu")
-
-		return
-	}
-
-	menu := c.eval(`getComputedStyle(document.getElementById('menu')).display`)
-	c.expect("desk has no menu button", menu == "none", menu)
-
-	c.must(chromedp.Run(c.ctx, emulation.SetDeviceMetricsOverride(900, c.w.h, 1, false)))
-	c.wait(300 * time.Millisecond)
-	icon := c.eval(`getComputedStyle(document.querySelector('#random .random-icon')).display`) +
-		"/" + c.eval(`getComputedStyle(document.querySelector('#random .label')).display`)
-	c.expect("narrow header shows the Random icon", icon == "block/none", icon)
-	c.must(chromedp.Run(c.ctx, emulation.SetDeviceMetricsOverride(c.w.w, c.w.h, 2, false)))
-	c.wait(300 * time.Millisecond)
-}
-
 // flagsAndChips checks the Flags facet and the set names of the card view.
 func (c *checker) flagsAndChips() {
 	c.search("")
@@ -825,23 +802,6 @@ func (c *checker) arrowSteps() {
 	c.expect("one Esc closes the stepped card view", !c.zoomOpen(), c.eval(`location.search`))
 }
 
-// scrolledHeader checks that the phone header is one line after a scroll:
-// no site name, and the menu button next to the search bar.
-func (c *checker) scrolledHeader() {
-	c.search("")
-	c.eval(`(() => { window.scrollTo(0, 900); return '' })()`)
-	c.wait(400 * time.Millisecond)
-	got := c.eval(
-		`(() => { const b = document.querySelector('.brand'); const q = document.getElementById('q').getBoundingClientRect(); const m = document.getElementById('menu').getBoundingClientRect(); return (b.offsetParent === null ? 'hidden' : 'shown') + ' ' + (Math.abs((q.top + q.bottom) / 2 - (m.top + m.bottom) / 2) < 6 ? 'inline' : 'apart') })()`,
-	)
-	c.expect("scrolled phone header is one line", got == "hidden inline", got)
-	c.shot("scrolled")
-	c.eval(`(() => { window.scrollTo(0, 0); return '' })()`)
-	c.wait(400 * time.Millisecond)
-	got = c.eval(`document.querySelector('.brand').offsetParent === null ? 'hidden' : 'shown'`)
-	c.expect("phone header at the top shows the site name", got == "shown", got)
-}
-
 // facetSort checks that a click on a facet heading changes the order of
 // its values, and that a reload keeps the order.
 func (c *checker) facetSort() {
@@ -884,22 +844,6 @@ func (c *checker) errorFloats() {
 	c.expect("a query error shows", msg != "", msg)
 	c.expect("a query error moves nothing", before == after, before+" then "+after)
 	c.shot("query-error")
-}
-
-// headerOneLine checks that the header is one line at the desk widths: the
-// site name, the search bar with its button, and the buttons or the menu
-// button. Below the width where the buttons fit, the menu holds them.
-func (c *checker) headerOneLine() {
-	for _, w := range []int64{740, 800, 860, 900, 1000, 1100, 1200, 1300} {
-		c.must(chromedp.Run(c.ctx, emulation.SetDeviceMetricsOverride(w, c.w.h, 2, false)))
-		c.search("")
-		got := c.eval(
-			`(() => { const mid = (e) => { const r = e.getBoundingClientRect(); return r.width ? (r.top + r.bottom) / 2 : null }; const els = [document.querySelector('.brand'), document.getElementById('q'), document.querySelector('#bar button.primary'), ...document.querySelectorAll('#actions .menu-toggle, #actions .menu-items > *')].filter(e => e && mid(e) !== null && getComputedStyle(e).display !== 'none' && e.offsetParent !== null); const ms = els.map(mid); const off = els.filter((e, i) => Math.abs(ms[i] - ms[1]) > 8).map(e => e.id || e.className); return off.length ? 'off: ' + off.join(' ') : 'one line' })()`,
-		)
-		c.expect(fmt.Sprintf("header is one line at %dpx", w), got == "one line", got)
-	}
-
-	c.must(chromedp.Run(c.ctx, emulation.SetDeviceMetricsOverride(c.w.w, c.w.h, 2, c.w.mobile)))
 }
 
 // sortPanel checks the sort chips: a chip adds its key, a second click

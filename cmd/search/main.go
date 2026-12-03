@@ -12,8 +12,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/dmikalova/mklv-ui/feedback"
+
 	"github.com/dmikalova/keyforge-gallery/internal/catalog"
-	"github.com/dmikalova/keyforge-gallery/internal/feedback"
 	"github.com/dmikalova/keyforge-gallery/internal/fixture"
 	"github.com/dmikalova/keyforge-gallery/internal/server"
 )
@@ -56,8 +57,10 @@ func run() error {
 	}
 
 	srv := &http.Server{
-		Addr:              ":" + port,
-		Handler:           server.New(src, log).WithFeedback(feedback.New(webhook, log)).Handler(),
+		Addr: ":" + port,
+		Handler: server.New(src, log).
+			WithFeedback(server.Feedback(webhook, log)).
+			Handler(),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 

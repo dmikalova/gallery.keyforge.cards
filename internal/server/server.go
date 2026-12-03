@@ -14,11 +14,13 @@ import (
 	"github.com/a-h/templ"
 	"github.com/dmikalova/keyforge-data/card"
 	"github.com/dmikalova/keyforge-data/query"
+	"github.com/dmikalova/mklv-ui/feedback"
+	"github.com/dmikalova/mklv-ui/layout"
+	"github.com/dmikalova/mklv-ui/robots"
 	"github.com/dmikalova/project-standards/web/compress"
 	"github.com/starfederation/datastar-go/datastar"
 
 	"github.com/dmikalova/keyforge-gallery/internal/catalog"
-	"github.com/dmikalova/keyforge-gallery/internal/feedback"
 	"github.com/dmikalova/keyforge-gallery/internal/og"
 	"github.com/dmikalova/keyforge-gallery/internal/search"
 	"github.com/dmikalova/keyforge-gallery/internal/web"
@@ -75,16 +77,25 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /syntax", func(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, web.SyntaxPage(s.feedback.Enabled(), web.Example(s.seed())))
 	})
-	// The syntax modal loads the same text from here.
+	// The Help dialog loads the same text from here.
 	mux.HandleFunc("GET /syntax/content", func(w http.ResponseWriter, r *http.Request) {
-		s.render(w, r, web.SyntaxContent())
+		s.render(w, r, web.SyntaxHelp())
 	})
 	mux.HandleFunc("GET /api/cards", s.export)
-	mux.Handle("POST /api/feedback", s.feedback)
+	if s.feedback.Enabled() {
+		mux.Handle("POST /api/feedback", s.feedback)
+	} else {
+		mux.HandleFunc("POST /api/feedback", func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, "feedback is off", http.StatusServiceUnavailable)
+		})
+	}
 	mux.Handle("GET /static/", web.StaticHandler())
 	mux.HandleFunc("GET /health", s.health)
-	mux.HandleFunc("GET /robots.txt", web.RobotsHandler)
-	mux.HandleFunc("GET /manifest.webmanifest", web.ManifestHandler)
+	mux.Handle("GET /robots.txt", web.RobotsHandler())
+	mux.Handle("GET /manifest.webmanifest", web.ManifestHandler())
+	mux.Handle("GET /favicon.svg", web.FaviconHandler())
+	// Every other path gets the 404 page in the page shell.
+	mux.Handle("GET /", layout.NotFoundHandler(web.WithFeedback(s.feedback.Enabled())))
 
 	return limit(compress.Wrap(securityHeaders(mux), compress.Default))
 }
@@ -95,7 +106,7 @@ func securityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		h.Set("X-Frame-Options", "DENY")
-		h.Set("X-Robots-Tag", web.RobotsTag(r))
+		h.Set("X-Robots-Tag", robots.Tag(r, web.NoIndex...))
 		next.ServeHTTP(w, r)
 	})
 }
@@ -122,7 +133,7 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request) {
 func (s *Server) cardPage(w http.ResponseWriter, r *http.Request) {
 	c := s.src.Engine().Card(r.PathValue("id"))
 	if c == nil {
-		http.NotFound(w, r)
+		layout.NotFoundHandler(web.WithFeedback(s.feedback.Enabled())).ServeHTTP(w, r)
 
 		return
 	}

@@ -1,135 +1,17 @@
 package web
 
-// page is the HTML shell that every page shares. live is true on the search
-// page: the search bar then updates the results as the user types.
+import (
+	"github.com/dmikalova/mklv-ui/icons"
+	"github.com/dmikalova/mklv-ui/layout"
+)
+
+// page is the HTML shell that every page shares: the mklv-ui page shell with
+// the keyforge.cards header and dialogs. live is true on the search page:
+// the search bar then updates the results as the user types.
 templ page(title, description string, v PageView, live bool) {
-	<!DOCTYPE html>
-	<html lang="en" data-size={ SizeData() } style={ TileStyle() }>
-		<head>
-			<meta charset="utf-8"/>
-			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-			if v.NoIndex() {
-				<meta name="robots" content="noindex, nofollow"/>
-			}
-			if v.Meta != nil {
-				<title>{ v.Meta.Title } · KeyForge card gallery</title>
-				<meta name="description" content={ v.Meta.Description }/>
-				<meta property="og:type" content="article"/>
-				<meta property="og:title" content={ v.Meta.Title }/>
-				<meta property="og:description" content={ v.Meta.Description }/>
-				if v.Meta.Image != "" {
-					<meta property="og:image" content={ v.Meta.Image }/>
-					<meta property="og:image:type" content="image/jpeg"/>
-					<meta property="og:image:width" content="1200"/>
-					<meta property="og:image:height" content="630"/>
-					<meta property="og:image:alt" content={ v.Meta.Title }/>
-				}
-				<meta name="twitter:card" content="summary_large_image"/>
-				<meta name="twitter:title" content={ v.Meta.Title }/>
-				<meta name="twitter:description" content={ v.Meta.Description }/>
-				if v.Meta.Image != "" {
-					<meta name="twitter:image" content={ v.Meta.Image }/>
-				}
-			} else {
-				<title>{ title }</title>
-				<meta name="description" content={ description }/>
-				<meta property="og:type" content="website"/>
-				<meta property="og:title" content={ title }/>
-				<meta property="og:description" content={ description }/>
-				if v.Collage != "" {
-					<meta property="og:image" content={ v.Collage }/>
-					<meta property="og:image:type" content="image/jpeg"/>
-					<meta property="og:image:width" content="1200"/>
-					<meta property="og:image:height" content="630"/>
-					<meta property="og:image:alt" content="KeyForge cards from the gallery"/>
-					<meta name="twitter:card" content="summary_large_image"/>
-					<meta name="twitter:image" content={ v.Collage }/>
-				}
-			}
-			<meta property="og:site_name" content="keyforge.cards"/>
-			<meta name="theme-color" content="#2b1d33"/>
-			<link rel="icon" type="image/svg+xml" href={ Asset("img/favicon.svg") }/>
-			<link rel="manifest" href="/manifest.webmanifest"/>
-			<link rel="apple-touch-icon" href={ Asset("img/apple-touch-icon.png") }/>
-			<meta name="mobile-web-app-capable" content="yes"/>
-			<meta name="apple-mobile-web-app-capable" content="yes"/>
-			<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-			<meta name="apple-mobile-web-app-title" content="KF Gallery"/>
-			<link rel="preload" href="/static/font/TeutonFett-Regular.woff" as="font" type="font/woff" crossorigin/>
-			<script src={ Asset("js/theme.js") }></script>
-			<link rel="stylesheet" href={ Asset("css/theme.css") }/>
-			<link rel="stylesheet" href={ Asset("css/app.css") }/>
-			<script src={ Asset("js/text.js") } defer></script>
-			<script src={ Asset("js/search.js") } defer></script>
-			<script type="module" src={ Asset("js/datastar.js") }></script>
-		</head>
-		<body data-signals={ v.Signals() }>
-			<header class="top">
-				<a class="brand" href="/">
-					<span class="wordmark">KeyForge</span>
-					<span class="sub">card gallery</span>
-				</a>
-				@SearchBar(v, live)
-				<nav id="actions" class="actions">
-					<button type="button" id="menu" class="button round icon menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="menu-items">
-						<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-							<path d="M4 7h16M4 12h16M4 17h16"></path>
-						</svg>
-					</button>
-					<div id="menu-items" class="menu-items">
-						if live {
-							<button type="button" id="random" class="button round icon random" title="Random card from the results (r)" aria-label="Random card" data-on:click="@get('/card?random=1' + window.kfsearch.swapParam())">
-								@randomIcon()
-								<span class="label">Random card</span>
-							</button>
-						} else {
-							<a id="random" class="button round icon random" rel="nofollow" href="/random" title="Random card (r)" aria-label="Random card">
-								@randomIcon()
-								<span class="label">Random card</span>
-							</a>
-						}
-						@DownloadLink(v.Query)
-						if v.Feedback {
-							<button type="button" id="feedback" class="button round icon" title="Send feedback" aria-label="Send feedback">
-								<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
-									<path d="M4 5h16v11H9l-5 4z"></path>
-								</svg>
-								<span class="label">Feedback</span>
-							</button>
-						}
-						<a class="button round help" href="/syntax" title="Search examples (?)" aria-label="Search examples">
-							<span class="mark">?</span>
-							<span class="label">Search examples</span>
-						</a>
-						<label class="button round icon theme-picker" title="Theme">
-							@paletteIcon()
-							<span class="label">Theme</span>
-							<select data-theme-picker aria-label="Theme"></select>
-						</label>
-					</div>
-				</nav>
-			</header>
-			{ children... }
-			if v.Feedback {
-				@FeedbackDialog()
-			}
-			<div id="syntax-modal" class="zoom syntax-modal" role="dialog" aria-modal="true" aria-labelledby="syntax-title" hidden>
-				<div class="zoom-card syntax-card">
-					<button type="button" class="zoom-close" aria-label="Close">
-						<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-							<path d="M6 6l12 12M18 6L6 18"></path>
-						</svg>
-					</button>
-					<div id="syntax-body" class="syntax"></div>
-				</div>
-			</div>
-			<footer class="foot">
-				<p>
-					Unofficial fan site. KeyForge, its card text, and its card images are the property of Ghost Galaxy.
-				</p>
-			</footer>
-		</body>
-	</html>
+	@layout.Shell(WithFeedback(v.Feedback), frame(title, description, v, live)) {
+		{ children... }
+	}
 }
 
 // SearchBar is the query bar: one text input with the query. The results
@@ -163,6 +45,7 @@ templ SearchBar(v PageView, live bool) {
 				aria-expanded="false"
 				aria-autocomplete="list"
 				aria-controls="ac"
+				data-mk-search
 				if live {
 					data-bind:q
 					data-on:input__debounce.250ms={ action("type") }
@@ -177,57 +60,38 @@ templ SearchBar(v PageView, live bool) {
 	</form>
 }
 
-
-// DownloadLink downloads the results as JSON.
+// DownloadLink is the header icon that downloads the results as JSON. The
+// live search sends it again with the new query.
 templ DownloadLink(q string) {
-	<a id="dl" class="button round icon" rel="nofollow" href={ templ.SafeURL(JSONURL(q)) } download="cards.json" title="Download the results as JSON" aria-label="Download the results as JSON">
-		<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-			<path d="M12 4v12"></path>
-			<path d="M6 11l6 6 6-6"></path>
-			<path d="M5 20h14"></path>
-		</svg>
-		<span class="label">Download JSON</span>
-	</a>
+	@layout.ActionIcon(downloadAction(q))
 }
 
-// randomIcon is the icon of the Random button: two crossing arrows. It
-// takes the place of the word when the header is narrow.
+// DownloadItem is the menu item of DownloadLink.
+templ DownloadItem(q string) {
+	@layout.ActionItem(downloadAction(q))
+}
+
+// aboutText is the first part of the About dialog: what the site is and how
+// to use it.
+templ aboutText() {
+	<p>
+		The card gallery shows every KeyForge card. Type a query in the search
+		bar, such as <code>h:dis t:action</code>, and the results change as you
+		type. Click a value in the side panel to add it to the query. Click a
+		card to see all its printings, its text and its related cards.
+	</p>
+	<p>
+		<a href="/syntax">Search examples</a> lists every field of the query. Press
+		<kbd>?</kbd> to open them on any page.
+	</p>
+}
+
+// randomIcon is the icon of the Random action.
 templ randomIcon() {
-	<svg class="random-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-		<path d="M3 6h3.5c3 0 4 4 5.5 6s2.5 6 5.5 6H21"></path>
-		<path d="M3 18h3.5c1.5 0 2.5-1 3.3-2.3"></path>
-		<path d="M14.2 8.3C15 7 16 6 17.5 6H21"></path>
-		<path d="M18 3l3 3-3 3M18 15l3 3-3 3"></path>
-	</svg>
+	@icons.Random(icons.Size(18))
 }
 
-// FeedbackDialog is the feedback form. search.js opens it and posts the
-// message to /api/feedback, with the page URL.
-templ FeedbackDialog() {
-	<div id="feedback-modal" class="zoom feedback-modal" role="dialog" aria-modal="true" aria-labelledby="feedback-title" hidden>
-		<form id="feedback-form" class="zoom-card feedback-card">
-			<button type="button" class="zoom-close" aria-label="Close">
-				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-					<path d="M6 6l12 12M18 6L6 18"></path>
-				</svg>
-			</button>
-			<h2 id="feedback-title">Feedback</h2>
-			<p class="feedback-help">Report a wrong card, a bug, or an idea. The message goes to the site's maintainer with the address of this page.</p>
-			<textarea id="feedback-text" name="message" rows="6" maxlength="1500" required aria-label="Feedback"></textarea>
-			<div class="feedback-actions">
-				<span id="feedback-status" role="status"></span>
-				<button type="submit" class="primary">Send</button>
-			</div>
-		</form>
-	</div>
-}
-
-// paletteIcon is the icon of the theme picker.
-templ paletteIcon() {
-	<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"></path>
-		<circle cx="7.5" cy="11" r="1.2"></circle>
-		<circle cx="10.5" cy="7" r="1.2"></circle>
-		<circle cx="15" cy="7.5" r="1.2"></circle>
-	</svg>
+// downloadIcon is the icon of the Download action.
+templ downloadIcon() {
+	@icons.Download(icons.Size(18))
 }

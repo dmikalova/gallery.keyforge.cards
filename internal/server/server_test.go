@@ -12,7 +12,6 @@ import (
 	"github.com/dmikalova/keyforge-data/card"
 
 	"github.com/dmikalova/keyforge-gallery/internal/catalog"
-	"github.com/dmikalova/keyforge-gallery/internal/feedback"
 	"github.com/dmikalova/keyforge-gallery/internal/fixture"
 	"github.com/dmikalova/keyforge-gallery/internal/web"
 )
@@ -172,7 +171,8 @@ func TestSyntaxAndHealth(t *testing.T) {
 		t.Error("the summary is not in the side panel")
 	}
 
-	if !strings.Contains(page, `id="syntax-modal"`) || !strings.Contains(page, `href="/syntax"`) {
+	if !strings.Contains(page, `data-mk-src="/syntax/content"`) ||
+		!strings.Contains(page, `href="/syntax"`) {
 		t.Error("the page has no syntax modal or no /syntax link")
 	}
 
@@ -255,11 +255,11 @@ func TestSyntaxPageHasFeedback(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	on := New(src, nil).WithFeedback(feedback.New("https://discord.example/webhook", nil)).Handler()
+	on := New(src, nil).WithFeedback(Feedback("https://discord.example/webhook", nil)).Handler()
 	for _, target := range []string{"/", "/syntax"} {
 		body := get(t, on, target).Body.String()
-		if !strings.Contains(body, `id="feedback"`) ||
-			!strings.Contains(body, `id="feedback-modal"`) {
+		if !strings.Contains(body, `data-mk-open="mk-feedback"`) ||
+			!strings.Contains(body, `id="mk-feedback"`) {
 			t.Errorf("%s has no feedback button or form", target)
 		}
 	}
@@ -270,7 +270,7 @@ func TestSyntaxPageHasFeedback(t *testing.T) {
 		"/syntax",
 	).Body.String(); strings.Contains(
 		body,
-		`id="feedback"`,
+		`data-mk-open="mk-feedback"`,
 	) {
 		t.Error("/syntax shows the feedback button with feedback off")
 	}
@@ -436,5 +436,57 @@ func TestPagesHaveAJPEGLinkPreview(t *testing.T) {
 
 	if code := get(t, h, "/card/no-such-card/og.jpg").Code; code != http.StatusNotFound {
 		t.Errorf("unknown card preview: status %d", code)
+	}
+}
+
+// TestFrame checks the parts of the mklv-ui page frame that the server
+// routes: the 404 page in the shell, the favicon, and the help text.
+func TestFrame(t *testing.T) {
+	h := handler(t)
+
+	w := get(t, h, "/no-such-page")
+	if w.Code != http.StatusNotFound ||
+		!bytes.Contains(w.Body.Bytes(), []byte(`<header id="mk-header"`)) ||
+		!bytes.Contains(w.Body.Bytes(), []byte("Page not found")) {
+		t.Errorf("404 page: %d %.200q", w.Code, w.Body.String())
+	}
+
+	if w := get(t, h, "/card/no-such-card"); w.Code != http.StatusNotFound ||
+		!bytes.Contains(w.Body.Bytes(), []byte("Page not found")) {
+		t.Errorf("unknown card: %d", w.Code)
+	}
+
+	w = get(t, h, "/favicon.svg")
+	if w.Code != http.StatusOK || w.Header().Get("Content-Type") != "image/svg+xml" ||
+		!bytes.Contains(w.Body.Bytes(), []byte("<svg")) {
+		t.Errorf("favicon: %d %q", w.Code, w.Header().Get("Content-Type"))
+	}
+
+	if body := get(
+		t,
+		h,
+		"/syntax/content",
+	).Body.String(); !strings.Contains(
+		body,
+		`<div class="syntax">`,
+	) {
+		t.Error("the help text has no syntax wrapper")
+	}
+
+	page := get(t, h, "/").Body.String()
+	for _, want := range []string{
+		`<a class="mk-mark" href="https://keyforge.cards"`,
+		`<span class="mk-name">Cards</span>`,
+		`id="random" class="mk-icon-btn"`,
+		`id="dl-item"`,
+		`<link rel="canonical" href="https://gallery.keyforge.cards/">`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page has no %s", want)
+		}
+	}
+
+	if strings.Contains(page, "<footer") {
+		t.Error("the page has a footer")
 	}
 }

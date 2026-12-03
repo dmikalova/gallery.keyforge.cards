@@ -1,23 +1,26 @@
 package server
 
 import (
+	"log/slog"
 	"net/http"
-	"slices"
 
-	"github.com/dmikalova/project-standards/web/ratelimit"
+	"github.com/dmikalova/mklv-ui/feedback"
+	"github.com/dmikalova/mklv-ui/ratelimit"
 )
 
-// limits are the per-IP request limits (project-standards ADR 0010). The link
-// preview image is exempt: chat apps fetch it from a few shared IPs. The icons
-// come from the public bucket, not from this site.
-var limits = ratelimit.Config{
-	PerSecond: ratelimit.Default.PerSecond,
-	Burst:     ratelimit.Default.Burst,
-	PerHour:   ratelimit.Default.PerHour,
-	Exempt:    slices.Concat(ratelimit.Default.Exempt, []string{"/og.jpg"}),
-}
+// limits are the per-IP request limits of mklv-ui: the project-standards
+// limits, with the shared exempt paths, such as the link preview images.
+var limits = ratelimit.Config()
 
 // limit puts h behind the per-IP request limits.
-func limit(h http.Handler) http.Handler {
-	return ratelimit.Wrap(h, limits)
+func limit(h http.Handler) http.Handler { return ratelimit.Wrap(h) }
+
+// Feedback returns the handler of the feedback form. It posts each message
+// to the Discord webhook. An empty webhook turns the form off.
+func Feedback(webhook string, log *slog.Logger) *feedback.Handler {
+	return feedback.New(feedback.Config{
+		Site:   "gallery.keyforge.cards",
+		Sender: feedback.NewDiscord(webhook),
+		Logger: log,
+	})
 }

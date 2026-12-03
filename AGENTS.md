@@ -41,9 +41,10 @@ screenshots go to `tmp/ui`.
   a new dataset needs no deploy.
 - **Commit the generated templ code.** Run `mage templ` after you edit a
   `.templ` file.
-- **The themes come from mklv-ui.** `theme/themes.json` is a copy of the
-  keyforge.cards themes. Run `mage theme` after you change it, and commit the
-  generated `theme.css` and `theme.js`.
+- **The frame and the themes come from keyforge-ui and mklv-ui.** Do not
+  add a header, a footer, a dialog or a theme file here. `web.Site` gets
+  them from `kfui.NewSite`. Change the house themes in keyforge-ui, and the
+  components in mklv-ui.
 - **Keep the JavaScript small.** Datastar loads the batches.
   `internal/web/static/js/search.js` holds only the zoom view, the card size,
   and the keyboard shortcuts.

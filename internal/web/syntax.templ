@@ -5,7 +5,7 @@ package web
 // the feedback button, as on the search page, and example is the hint of the
 // search bar.
 templ SyntaxPage(feedback bool, example string) {
-	@page("Search examples · KeyForge card gallery", "Search examples for the KeyForge card gallery.", PageView{Feedback: feedback, Example: example}, false) {
+	@page("Search examples · KeyForge card gallery", "Search examples for the KeyForge card gallery.", PageView{Feedback: feedback, Example: example, Path: "/syntax"}, false) {
 		<main class="syntax">
 			@SyntaxContent()
 		</main>
@@ -97,4 +97,12 @@ templ SyntaxContent() {
 
 templ row(query, meaning string) {
 	<tr><td><code>{ query }</code></td><td>{ meaning }</td></tr>
+}
+
+// SyntaxHelp is the text of the syntax page for the Help dialog
+// (/syntax/content).
+templ SyntaxHelp() {
+	<div class="syntax">
+		@SyntaxContent()
+	</div>
 }

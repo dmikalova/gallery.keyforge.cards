@@ -1,0 +1,82 @@
+package web
+
+import (
+	"cmp"
+
+	"github.com/a-h/templ"
+	"github.com/dmikalova/mklv-ui/layout"
+)
+
+// frame returns the part of the page shell that the page gives: the title,
+// the link preview, the search bar and the header actions.
+func frame(title, description string, v PageView, live bool) layout.Page {
+	p := layout.Page{
+		FullTitle:   title,
+		Description: description,
+		NoIndex:     v.NoIndex(),
+		HTML:        templ.Attributes{"data-size": SizeData(), "style": TileStyle()},
+		Body:        templ.Attributes{"data-signals": v.Signals()},
+		Middle:      SearchBar(v, live),
+		Wide:        true,
+		Actions:     []layout.Action{randomAction(live), downloadAction(v.Query)},
+	}
+
+	if !v.NoIndex() {
+		p.Path = cmp.Or(v.Path, "/")
+		if v.Card != nil {
+			p.Path = CardPageURL(v.Card.ID)
+		}
+	}
+
+	switch {
+	case v.Meta != nil:
+		p.FullTitle = v.Meta.Title + " · KeyForge card gallery"
+		p.Description = v.Meta.Description
+		p.OG = layout.OG{
+			Type:        "article",
+			Title:       v.Meta.Title,
+			Description: v.Meta.Description,
+			Image:       v.Meta.Image,
+			ImageAlt:    v.Meta.Title,
+		}
+	case v.Collage != "":
+		p.OG = layout.OG{Image: v.Collage, ImageAlt: "KeyForge cards from the gallery"}
+	}
+
+	return p
+}
+
+// randomAction opens a random card. On the search page it is a random card
+// of the results, in the card view. On another page it is a link to one.
+func randomAction(live bool) layout.Action {
+	a := layout.Action{
+		ID:    "random",
+		Label: "Random card",
+		Title: "Random card (r)",
+		Icon:  randomIcon(),
+		Attrs: templ.Attributes{"data-mk-random": true},
+	}
+
+	if live {
+		a.Title = "Random card from the results (r)"
+		a.Attrs["data-on:click"] = "@get('/card?random=1' + window.kfsearch.swapParam())"
+	} else {
+		a.Href = "/random"
+		a.Attrs["rel"] = "nofollow"
+	}
+
+	return a
+}
+
+// downloadAction downloads the results of a query as JSON.
+func downloadAction(q string) layout.Action {
+	return layout.Action{
+		ID:     "dl",
+		ItemID: "dl-item",
+		Label:  "Download JSON",
+		Title:  "Download the results as JSON",
+		Icon:   downloadIcon(),
+		Href:   JSONURL(q),
+		Attrs:  templ.Attributes{"rel": "nofollow", "download": "cards.json"},
+	}
+}
