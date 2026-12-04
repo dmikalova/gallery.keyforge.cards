@@ -52,6 +52,8 @@ var Site = func() *layout.Site {
 			kfui.CreditDatastar,
 		},
 		Storage: storage,
+		// WithFeedback turns the form off when the server has no webhook.
+		Feedback: true,
 		Help: layout.Help{
 			Title: "Search examples",
 			Src:   "/syntax/content",
