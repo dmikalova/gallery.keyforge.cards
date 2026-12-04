@@ -71,8 +71,13 @@ func TestIcons(t *testing.T) {
 		t.Errorf("other icon = %+v", i)
 	}
 
-	if i := EnhanceIcon("capture", "Capture"); i.URL != iconBase+"stat/capture.svg" || i.Mask {
+	if i := EnhanceIcon("capture", "Capture"); i.URL != iconBase+"bonus/capture.svg" || i.Mask {
 		t.Errorf("capture icon = %+v", i)
+	}
+
+	// The +1 power icon of Enhance (Draconian Measures).
+	if i := EnhanceIcon("power", "Power"); i.URL != iconBase+"bonus/power.svg" || i.Mask {
+		t.Errorf("power icon = %+v", i)
 	}
 
 	if i := RarityIcon("Mythic"); i.URL != "" {
@@ -158,6 +163,7 @@ func TestIconPartsShowThePrintedIcons(t *testing.T) {
 		"Play: Gain 2 Æmber. Deal 3 damage to a creature.": "Play: Gain 2[aember]. Deal 3[damage] to a creature.",
 		"Enhance capture capture. Taunt.":                  "Enhance [capture][capture]. Taunt.",
 		"Enhance Æmber draw.":                              "Enhance [aember][draw].",
+		"Enhance Æmber power power.":                       "Enhance [aember][power][power].",
 		"Enhance Star Alliance.":                           "Enhance [staralliance].",
 		"Your opponent has no Æmber.":                      "Your opponent has no Æmber.",
 		"Enhance the creature.":                            "Enhance the creature.",

@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/a-h/templ v0.3.1118
-	github.com/dmikalova/keyforge-data v1.61.0
+	github.com/dmikalova/keyforge-data v1.67.0
 	github.com/dmikalova/keyforge-ui v0.9.1
 	github.com/dmikalova/mklv-ui v0.21.0
 	github.com/dmikalova/project-standards v1.39.1

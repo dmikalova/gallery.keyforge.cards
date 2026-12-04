@@ -325,7 +325,7 @@ func IconParts(parts []TextPart) []TextPart {
 // printedRe finds the words that the printed card shows as icons: an
 // Enhance list, and an amount of Æmber or damage.
 var printedRe = regexp.MustCompile(
-	`\bEnhance ((?:(?:Æmber|capture|damage|draw|discard|Star Alliance|Ironyx Rebels|[A-Z][a-z]+) ?)+)\.` +
+	`\bEnhance ((?:(?:Æmber|capture|damage|draw|discard|power|Star Alliance|Ironyx Rebels|[A-Z][a-z]+) ?)+)\.` +
 		`|(\+?\b(?:\d+|X)) (Æmber|damage)\b`,
 )
 
@@ -422,14 +422,14 @@ func splitIcons(text string) []TextPart {
 }
 
 // enhanceIcons are the enhance icons that are not houses. Each has a
-// full-color icon in stat/.
-var enhanceIcons = setOf("aember", "capture", "damage", "draw", "discard")
+// full-color icon in bonus/: the Master Vault bonus icon, traced.
+var enhanceIcons = setOf("aember", "capture", "damage", "draw", "discard", "power")
 
 // EnhanceIcon returns the icon of an enhance key: a bonus icon, or the
 // icon of a house.
 func EnhanceIcon(key, label string) Icon {
 	if enhanceIcons[key] {
-		return Icon{URL: iconBase + "stat/" + key + ".svg", Label: label}
+		return Icon{URL: iconBase + "bonus/" + key + ".svg", Label: label}
 	}
 
 	return HouseIcon(key, label)

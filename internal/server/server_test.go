@@ -406,7 +406,7 @@ func TestSortChipsBuildTheList(t *testing.T) {
 func TestCompletionsHaveEnhanceAndHouseIcons(t *testing.T) {
 	body := get(t, handler(t), "/").Body.String()
 
-	for _, want := range []string{"stat/capture.svg", "house/dis.webp", "house/other.svg"} {
+	for _, want := range []string{"bonus/capture.svg", "house/dis.webp", "house/other.svg"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page has no %s", want)
 		}
