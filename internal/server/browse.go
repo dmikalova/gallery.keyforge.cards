@@ -8,7 +8,6 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/dmikalova/keyforge-data/card"
 	"github.com/dmikalova/mklv-ui/layout"
 
 	"github.com/dmikalova/keyforge-gallery/internal/search"
@@ -278,35 +277,6 @@ func landing(p *browsePage, res *search.Result) *web.Landing {
 	})
 }
 
-// browseLinks returns the links of a card to its browse pages: its house,
-// its type, and the sets of its printings.
-func (s *Server) browseLinks(c *card.Card) []web.BrowseLink {
-	idx := s.browse()
-
-	var out []web.BrowseLink
-
-	add := func(kind, value string) {
-		p := idx.find(kind, value)
-		if p == nil {
-			return
-		}
-
-		l := web.BrowseLink{Label: p.heading(), URL: p.path()}
-		if !slices.Contains(out, l) {
-			out = append(out, l)
-		}
-	}
-
-	add(kindHouse, search.ParentHouse(search.HouseOf(c)))
-	add(kindType, c.Type)
-
-	for _, p := range c.Printings {
-		add(kindSet, p.Set)
-	}
-
-	return out
-}
-
 // browseURLs returns the absolute URLs of the browse pages for the
 // sitemap.
 func (s *Server) browseURLs() []string {
@@ -318,4 +288,27 @@ func (s *Server) browseURLs() []string {
 	}
 
 	return out
+}
+
+// linkBrowsePages makes the house, type, rarity, and set values of a card
+// view links to their browse pages. A value without a page (Other, the
+// reference type) stays a button.
+func (s *Server) linkBrowsePages(cv *web.CardView) {
+	idx, e := s.browse(), s.src.Engine()
+	href := func(f *web.Field) {
+		if p := idx.byTerm[canonical(e, f.Term)]; f.Term != "" && p != nil {
+			f.Href = p.path()
+		}
+	}
+
+	href(&cv.House)
+	href(&cv.Type)
+
+	for i := range cv.Rarities {
+		href(&cv.Rarities[i])
+	}
+
+	for i := range cv.Rows {
+		href(&cv.Rows[i].Main.Set)
+	}
 }

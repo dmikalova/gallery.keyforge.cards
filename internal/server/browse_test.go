@@ -139,7 +139,8 @@ func TestBrowseRedirects(t *testing.T) {
 }
 
 // TestBrowseLinks checks the sitemap entries of the browse pages, the
-// links from a card page to them, and that robots.txt allows them.
+// links to them from the values of a card page, and that robots.txt
+// allows them.
 func TestBrowseLinks(t *testing.T) {
 	h := handler(t)
 
@@ -157,16 +158,29 @@ func TestBrowseLinks(t *testing.T) {
 		}
 	}
 
+	// The house, type, rarity, and set values of the card view are links to
+	// their browse pages. A click still toggles the term, and the card view
+	// has no separate Browse line.
 	card := get(t, h, "/card/troll-brobnar").Body.String()
 	for _, want := range []string{
-		`<nav class="browse" aria-label="Browse">`,
-		`<a href="/house/brobnar">Brobnar cards</a>`,
-		`<a href="/type/creature">Creature cards</a>`,
-		`<a href="/set/`,
+		`<a href="/house/brobnar" role="button" class="cv-filter" data-term="house:brobnar"`,
+		`<a href="/type/creature" role="button" class="cv-filter" data-term="type:creature"`,
+		`<a href="/rarity/common" role="button" class="cv-filter"`,
+		`<a href="/set/callofthearchons" role="button" class="set-filter"`,
+		`data-on:click__prevent="@get(window.kfsearch.filterURL(el, evt))"`,
 	} {
 		if !strings.Contains(card, want) {
 			t.Errorf("the card page has no %s", want)
 		}
+	}
+
+	if strings.Contains(card, `class="browse"`) || strings.Contains(card, ">Browse<") {
+		t.Error("the card page has a Browse line")
+	}
+
+	// A value without a browse page stays a button: a trait.
+	if !strings.Contains(card, `<button type="button" class="cv-filter" data-term="trait:`) {
+		t.Error("a trait is not a button")
 	}
 
 	rb := get(t, h, "/robots.txt").Body.String()

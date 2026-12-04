@@ -308,19 +308,7 @@ templ zoomDialog(v CardView, id string, h1 bool) {
 									}
 								</span>
 							}
-							<button
-								type="button"
-								class={ "set-filter", templ.KV("active", r.Main.Set.Active()), templ.KV("excluded", r.Main.Set.Excluded()) }
-								data-term={ r.Main.Set.Term }
-								aria-pressed={ strconv.FormatBool(r.Main.Set.State != 0) }
-								aria-label={ filterTitle(r.Main.Set) }
-								title={ filterTitle(r.Main.Set) }
-								data-on:click={ filterAction }
-							>
-								<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
-									<path d="M3 4h18l-7 8v6l-4 2v-8z"></path>
-								</svg>
-							</button>
+							@setFilter(r.Main.Set)
 						</li>
 					}
 					if len(v.Sets) > 1 {
@@ -352,16 +340,6 @@ templ zoomDialog(v CardView, id string, h1 bool) {
 							}
 						</ul>
 					</section>
-				}
-				if len(v.Browse) > 0 {
-					<nav class="browse" aria-label="Browse">
-						@zoomSub(h1, "Browse")
-						<ul>
-							for _, b := range v.Browse {
-								<li><a href={ templ.SafeURL(b.URL) }>{ b.Label }</a></li>
-							}
-						</ul>
-					</nav>
 				}
 			</div>
 		</div>
@@ -407,21 +385,41 @@ templ filterRow(label string, fs []Field) {
 // the query, and an Alt-click or a long press excludes it. The card view
 // stays open with the new marks; closing it shows the new results.
 templ filterButton(f Field) {
-	<button
-		type="button"
-		class={ "cv-filter", templ.KV("active", f.Active()), templ.KV("excluded", f.Excluded()) }
-		data-term={ f.Term }
-		aria-pressed={ strconv.FormatBool(f.State != 0) }
-		title={ filterTitle(f) }
-		data-on:click={ filterAction }
-	>
-		if f.Badge != "" {
-			<span class={ "badge", f.Badge }>{ f.Value }</span>
-		} else {
-			@icon(f.Icon)
-			{ f.Value }
-		}
-	</button>
+	if f.Href != "" {
+		<a
+			href={ templ.SafeURL(f.Href) }
+			role="button"
+			class={ "cv-filter", templ.KV("active", f.Active()), templ.KV("excluded", f.Excluded()) }
+			data-term={ f.Term }
+			aria-pressed={ strconv.FormatBool(f.State != 0) }
+			title={ filterTitle(f) }
+			data-on:click__prevent={ filterAction }
+		>
+			@filterLabel(f)
+		</a>
+	} else {
+		<button
+			type="button"
+			class={ "cv-filter", templ.KV("active", f.Active()), templ.KV("excluded", f.Excluded()) }
+			data-term={ f.Term }
+			aria-pressed={ strconv.FormatBool(f.State != 0) }
+			title={ filterTitle(f) }
+			data-on:click={ filterAction }
+		>
+			@filterLabel(f)
+		</button>
+	}
+}
+
+// filterLabel is the text of a card view value: its icon and its name, or
+// its badge.
+templ filterLabel(f Field) {
+	if f.Badge != "" {
+		<span class={ "badge", f.Badge }>{ f.Value }</span>
+	} else {
+		@icon(f.Icon)
+		{ f.Value }
+	}
 }
 
 // QueryError is the short error line under the search bar.
@@ -552,4 +550,42 @@ templ zoomSub(h1 bool, text string) {
 	} else {
 		<h3 class="zoom-sub">{ text }</h3>
 	}
+}
+
+// setFilter is the filter button of a set row. A set with a browse page is
+// a link to it, and a click still toggles the set term.
+templ setFilter(f Field) {
+	if f.Href != "" {
+		<a
+			href={ templ.SafeURL(f.Href) }
+			role="button"
+			class={ "set-filter", templ.KV("active", f.Active()), templ.KV("excluded", f.Excluded()) }
+			data-term={ f.Term }
+			aria-pressed={ strconv.FormatBool(f.State != 0) }
+			aria-label={ filterTitle(f) }
+			title={ filterTitle(f) }
+			data-on:click__prevent={ filterAction }
+		>
+			@funnelIcon()
+		</a>
+	} else {
+		<button
+			type="button"
+			class={ "set-filter", templ.KV("active", f.Active()), templ.KV("excluded", f.Excluded()) }
+			data-term={ f.Term }
+			aria-pressed={ strconv.FormatBool(f.State != 0) }
+			aria-label={ filterTitle(f) }
+			title={ filterTitle(f) }
+			data-on:click={ filterAction }
+		>
+			@funnelIcon()
+		</button>
+	}
+}
+
+// funnelIcon is the icon of a set filter.
+templ funnelIcon() {
+	<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+		<path d="M3 4h18l-7 8v6l-4 2v-8z"></path>
+	</svg>
 }

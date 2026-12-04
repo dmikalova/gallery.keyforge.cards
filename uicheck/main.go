@@ -328,6 +328,21 @@ func (c *checker) cardFilters() {
 	q := c.bar()
 	c.expect("type click adds the term", term != "" && strings.Contains(q, term), term+" in "+q)
 	c.expect("card view stays open", c.zoomOpen(), "")
+
+	// The value is a link to its browse page, and the click filtered in
+	// place. The card view has no Browse line.
+	link := c.eval(
+		`document.querySelector('` + typeBtn + `')?.tagName + ' ' + ` +
+			`document.querySelector('` + typeBtn + `')?.getAttribute('href') + ' ' + ` +
+			`location.pathname + ' ' + !!document.querySelector('#zoom .browse')`,
+	)
+	f := strings.Fields(link)
+	c.expect(
+		"type value links to its browse page and filters in place",
+		len(f) == 4 && f[0] == "A" && strings.HasPrefix(f[1], "/type/") &&
+			!strings.HasPrefix(f[2], "/type/") && f[3] == "false",
+		link,
+	)
 	c.expect("type value is marked", c.buttonState(typeBtn) == "active", c.buttonState(typeBtn))
 	c.shot("card-filter")
 
@@ -338,7 +353,7 @@ func (c *checker) cardFilters() {
 	// An Alt-click excludes the value.
 	houseBtn := `#zoom .cv-filter[data-term^="house:"]`
 	c.eval(
-		`(() => { document.querySelector('` + houseBtn + `').dispatchEvent(new MouseEvent('click', {bubbles: true, altKey: true})); return '' })()`,
+		`(() => { document.querySelector('` + houseBtn + `').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, altKey: true})); return '' })()`,
 	)
 	c.wait(900 * time.Millisecond)
 	q = c.bar()

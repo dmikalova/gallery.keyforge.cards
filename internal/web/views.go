@@ -113,11 +113,6 @@ type Landing struct {
 	Intro string
 }
 
-// BrowseLink is a link to a browse page.
-type BrowseLink struct {
-	Label, URL string
-}
-
 // PageView is the search page.
 type PageView struct {
 	// Query is the query text in the search bar.
@@ -332,9 +327,6 @@ type CardView struct {
 	Related []RelatedView
 	// Print is the index of the shown printing.
 	Print int
-	// Browse are the links to the browse pages of the card: its house, its
-	// type, and its sets.
-	Browse []BrowseLink
 }
 
 // Field is one labeled value. In the card view, a click on a value with a
@@ -347,6 +339,10 @@ type Field struct {
 	// Badge shows the value on the badge of the card frame: "power" or
 	// "armor". It is empty for the other values.
 	Badge string
+	// Href is the browse page of the value (/house/dis), or empty. A value
+	// with a browse page is a link to it, so a crawler finds the page. A
+	// click still toggles the term.
+	Href string
 }
 
 // Active reports whether the query filters on the value.

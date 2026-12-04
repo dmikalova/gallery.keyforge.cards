@@ -609,21 +609,6 @@ html:has(.zoom:not([hidden])) {
   color: var(--primary);
 }
 
-/* The links of the card view to the browse pages of the card. */
-.browse ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  list-style: none;
-}
-
-.browse a {
-  display: inline-block;
-  min-height: 24px;
-  line-height: 24px;
-  color: var(--primary);
-}
-
 /* The heading of a browse page (/house/dis), above the facets and the
    results. */
 .landing {
@@ -902,6 +887,12 @@ html:has(.zoom:not([hidden])) {
   cursor: pointer;
   -webkit-touch-callout: none;
   user-select: none;
+}
+
+/* A value with a browse page is a link: it looks like the other values. */
+a.cv-filter,
+a.set-filter {
+  text-decoration: none;
 }
 
 .cv-filter:focus-visible {
