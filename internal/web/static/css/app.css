@@ -418,10 +418,9 @@ html:has(.zoom:not([hidden])) {
   display: none;
 }
 
-.zoom-card {
-  display: flex;
-  gap: 1.25rem;
-  align-items: flex-start;
+/* The card view is the mklv-ui card view (peek.css) in a box of its own.
+   The box scrolls, and the header stays above it. */
+.zoom .mk-card {
   max-width: min(960px, 100%);
   max-height: 100%;
   padding: 1rem;
@@ -430,57 +429,8 @@ html:has(.zoom:not([hidden])) {
   overflow-y: auto;
 }
 
-.zoom-image {
-  flex: 0 1 380px;
-  min-width: 0;
-}
-
-.zoom-image img {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 80vh;
-  object-fit: contain;
-  /* The card corner, as on the tiles. */
-  border-radius: 4.5% / 3.2%;
-}
-
-.zoom-info {
-  position: relative;
-  flex: 1 1 320px;
-  min-width: 0;
-}
-
-.zoom-info h1,
-.zoom-info .zoom-title {
-  font-family: var(--mk-font-heading);
-  padding-right: 2.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.zoom-info .zoom-sub {
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 0.75rem 0 0.25rem;
-}
-
-.zoom-close {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 2rem;
-  height: 2rem;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  line-height: 0;
-  border-radius: 50%;
-  border: 1px solid var(--muted);
-  background: var(--card);
-  color: var(--on-surface);
-  font-size: 1.2rem;
-  cursor: pointer;
+.zoom .mk-card-title {
+  font-size: 1.5em;
 }
 
 .zoom dl {
@@ -576,7 +526,7 @@ html:has(.zoom:not([hidden])) {
 }
 
 /* The threads of related cards. */
-.related .zoom-sub {
+.related .mk-card-sub {
   margin-top: 1rem;
 }
 
@@ -819,20 +769,12 @@ html:has(.zoom:not([hidden])) {
     padding: 8px;
   }
 
-  .zoom-card {
-    flex-direction: column;
-    align-items: stretch;
+  .zoom .mk-card {
     /* One scroll box on a phone: the backdrop. A second scroll box in it
        takes a one-finger drag after a pinch zoom, so the page could not
        pan. */
     max-height: none;
     overflow: visible;
-  }
-
-  .zoom-image {
-    flex-basis: auto;
-    align-self: center;
-    width: min(300px, 100%);
   }
 }
 
@@ -1235,10 +1177,4 @@ select:focus {
 
 .mk-help-content .syntax table {
   font-size: 0.9rem;
-}
-
-/* On a card page the card name is the h1 of the page. It looks like the
-   h2 of the card view. */
-.zoom-info h1 {
-  font-size: 1.5em;
 }

@@ -305,7 +305,7 @@
       }
       fromHistory = false;
       stepping = false;
-      z.querySelector(".zoom-close")?.focus({ preventScroll: true });
+      z.querySelector(".mk-card-close")?.focus({ preventScroll: true });
     },
     // filterURL returns the live search URL for a filter button in the card
     // view: the button's term, negated for an Alt-click or a long press, and
@@ -317,7 +317,7 @@
       pressed = null;
       const term = (exclude ? "-" : "") + el.dataset.term;
       const p = z?.querySelector(".printing.active")?.dataset.print || "0";
-      fromCard = { scroll: z?.querySelector(".zoom-card")?.scrollTop || 0 };
+      fromCard = { scroll: z?.querySelector(".zoom .mk-card")?.scrollTop || 0 };
       const u = new URLSearchParams({ op: "toggle", term, card: z?.dataset.card || "", p });
       return "/results?" + u;
     },
@@ -347,7 +347,7 @@
           // card view now closes in place (closeZoom without a card state).
           next.pathname = cardPath + encodeURIComponent(z.dataset.card);
           history.replaceState(null, "", next);
-          const card = z.querySelector(".zoom-card");
+          const card = z.querySelector(".zoom .mk-card");
           if (card) card.scrollTop = fromCard.scroll;
         } else {
           history.replaceState(null, "", next);
@@ -721,7 +721,7 @@
       }
       // A click on the backdrop or the close button closes the view. A
       // click in the card's text does not, so the user can select text.
-      if (e.target === z || e.target.closest(".zoom-close")) closeZoom();
+      if (e.target === z || e.target.closest(".mk-card-close")) closeZoom();
       return;
     }
     const tile = e.target.closest(".tile");

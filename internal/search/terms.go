@@ -110,6 +110,58 @@ func (e *Engine) Card(id string) *card.Card {
 	return nil
 }
 
+// CardByKey returns the card with the ID, or else the first card whose title
+// has the slug of key: "Æmber Imp" and "aember-imp" find Æmber Imp. Another
+// site that knows only the title links to a card this way. It returns nil
+// when no card matches.
+func (e *Engine) CardByKey(key string) *card.Card {
+	if c := e.Card(key); c != nil {
+		return c
+	}
+
+	s := TitleSlug(key)
+	if s == "" {
+		return nil
+	}
+
+	for _, en := range e.cards {
+		if TitleSlug(en.Card.Title) == s {
+			return en.Card
+		}
+	}
+
+	return nil
+}
+
+// TitleSlug is the folded title with each run of other characters as one
+// hyphen, and no apostrophes: "It’s Coming..." becomes "its-coming". It is
+// the title part of a card ID.
+func TitleSlug(title string) string {
+	s := strings.NewReplacer("'", "", "’", "").Replace(query.Fold(title))
+
+	var b strings.Builder
+
+	dash := false
+
+	for _, r := range s {
+		if r < 128 && (r >= 'a' && r <= 'z' || r >= '0' && r <= '9') {
+			if dash && b.Len() > 0 {
+				b.WriteByte('-')
+			}
+
+			b.WriteRune(r)
+
+			dash = false
+
+			continue
+		}
+
+		dash = true
+	}
+
+	return b.String()
+}
+
 // FieldTerm returns the query term that selects one value of a field, with
 // the value in quotes if it needs them: FieldTerm("trait", "elf") is
 // "trait:elf".

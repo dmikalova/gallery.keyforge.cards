@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,8 +16,10 @@ import (
 	"github.com/a-h/templ"
 	"github.com/dmikalova/keyforge-data/card"
 	"github.com/dmikalova/keyforge-data/query"
+	kfui "github.com/dmikalova/keyforge-ui"
 	"github.com/dmikalova/mklv-ui/feedback"
 	"github.com/dmikalova/mklv-ui/layout"
+	"github.com/dmikalova/mklv-ui/peek"
 	"github.com/dmikalova/mklv-ui/robots"
 	"github.com/dmikalova/mklv-ui/sitemap"
 	"github.com/dmikalova/project-standards/web/compress"
@@ -76,6 +79,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /results", s.live)
 	mux.HandleFunc("GET /card", s.cardView)
 	mux.HandleFunc("GET /card/{id}", s.cardPage)
+	mux.HandleFunc("GET /peek/{key}", s.peek)
 	mux.HandleFunc("GET /card/{id}/og.jpg", s.cardImage)
 
 	for _, k := range browseKinds {
@@ -149,16 +153,60 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request) {
 
 // cardPage renders the page of one card (/card/ID): the search page with the
 // card view open, and a link preview of the card. The script moves the URL
-// to /?card=ID, which has the same preview.
+// to /?card=ID, which has the same preview. A card title in place of the ID
+// moves to the card's page, for a site that knows only the title.
 func (s *Server) cardPage(w http.ResponseWriter, r *http.Request) {
-	c := s.src.Engine().Card(r.PathValue("id"))
+	e := s.src.Engine()
+
+	c := e.Card(r.PathValue("id"))
 	if c == nil {
+		if byTitle := e.CardByKey(r.PathValue("id")); byTitle != nil {
+			http.Redirect(w, r, "/card/"+url.PathEscape(byTitle.ID), http.StatusMovedPermanently)
+
+			return
+		}
+
 		layout.NotFoundHandler(web.WithFeedback(s.feedback.Enabled())).ServeHTTP(w, r)
 
 		return
 	}
 
 	s.searchPage(w, r, c)
+}
+
+// peek answers with the card view of one card as an HTML fragment, for the
+// hover peek and the dialog of mklv-ui peek on the keyforge.cards sites
+// (kfui.PeekURL). The key is a card ID or a card title. ?s= names the
+// sections (kfui.ParseSections). The default is kfui.Compact. Every site may
+// read it, so it allows any origin.
+func (s *Server) peek(w http.ResponseWriter, r *http.Request) {
+	e := s.src.Engine()
+
+	c := e.CardByKey(r.PathValue("key"))
+	if c == nil {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		http.Error(w, "no card", http.StatusNotFound)
+
+		return
+	}
+
+	sections := kfui.Compact
+	if v := r.URL.Query().Get("s"); v != "" {
+		sections = kfui.ParseSections(v)
+	}
+
+	shown := defaultPrint(c)
+	cv := web.NewCardView(c, shown, e.Labels(), s.setNames, e.Card)
+
+	h := w.Header()
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	h.Set("Access-Control-Allow-Origin", "*")
+	h.Set("Cache-Control", "public, max-age=3600")
+
+	if err := peek.Card(web.PeekCard(c, shown, cv).View(sections)).
+		Render(r.Context(), w); err != nil {
+		s.log.Error("peek", "card", c.ID, "err", err)
+	}
 }
 
 // searchPage renders the search page of the query in the URL, with the

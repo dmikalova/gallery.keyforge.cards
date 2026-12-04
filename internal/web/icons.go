@@ -43,7 +43,7 @@ var (
 		"ouboros", "redemption", "sanctum", "saurian", "shadows", "skyborn", "staralliance",
 		"unfathomable", "untamed",
 	)
-	rarityIcons = setOf("common", "uncommon", "rare", "special", "anomaly")
+	rarityIcons = setOf("common", "uncommon", "rare", "special", "anomaly", "eviltwin")
 	setIcons    = setOf(
 		"aemberskies",
 		"ageofascension",
@@ -68,7 +68,16 @@ var (
 		"windsofexchange",
 		"worldscollide",
 	)
-	typeIcons = setOf("action", "artifact", "creature", "upgrade", "tokencreature")
+	typeIcons = setOf(
+		"action",
+		"artifact",
+		"creature",
+		"upgrade",
+		"tokencreature",
+		"archonpower",
+		"prophecy",
+		"tide",
+	)
 )
 
 func setOf(names ...string) map[string]bool {
@@ -120,6 +129,7 @@ func RarityIcon(rarity string) Icon {
 		return Icon{URL: iconBase + "type/tokencreature.svg", Mask: true, Label: rarity}
 	}
 
+	r = strings.ReplaceAll(r, " ", "")
 	if !rarityIcons[r] {
 		return Icon{}
 	}

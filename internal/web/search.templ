@@ -1,6 +1,10 @@
 package web
 
-import "strconv"
+import (
+	"strconv"
+
+	"github.com/dmikalova/mklv-ui/peek"
+)
 
 // SearchPage is the query page with the facets and the first batch.
 templ SearchPage(v PageView) {
@@ -198,25 +202,12 @@ templ ZoomNext(v CardView) {
 // name the heading of the page, on a card page.
 templ zoomDialog(v CardView, id string, h1 bool) {
 	<div id={ id } class="zoom" role="dialog" aria-modal="true" aria-label={ v.Title } data-card={ v.ID }>
-		<div class="zoom-card">
-			<figure class="zoom-image">
-				if v.Current().Image != "" {
-					<img id="zoom-img" src={ v.Current().Image } alt={ v.Title } width="300" height="420"/>
-				} else {
-					<span class="noimage">{ v.Title }</span>
-				}
-			</figure>
-			<div class="zoom-info">
-				<button type="button" class="zoom-close" aria-label="Close">
-					<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-						<path d="M6 6l12 12M18 6L6 18"></path>
-					</svg>
-				</button>
-				if h1 {
-					<h1>{ v.Title }</h1>
-				} else {
-					<h2 class="zoom-title">{ v.Title }</h2>
-				}
+		@peek.Card(zoomView(v, h1))
+	</div>
+}
+
+// zoomFacts are the fields of the card. Each value is a filter button.
+templ zoomFacts(v CardView) {
 				<dl>
 					@filterRow("House", []Field{v.House})
 					@filterRow("Type", []Field{v.Type})
@@ -260,6 +251,11 @@ templ zoomDialog(v CardView, id string, h1 bool) {
 						}
 					}
 				</dl>
+}
+
+// zoomText is the card text and the flavor text of each printing. The
+// shown printing's text is visible.
+templ zoomText(v CardView) {
 				for _, p := range v.Sets {
 					if len(p.Text) > 0 || len(p.Flavor) > 0 {
 						<div class="zoom-text" data-print={ itoa(p.Index) } hidden?={ p.Index != v.Print }>
@@ -281,7 +277,12 @@ templ zoomDialog(v CardView, id string, h1 bool) {
 						</div>
 					}
 				}
-				@zoomSub(h1, plural(len(v.Rows), "Set", "Sets"))
+}
+
+// zoomSets is the set list with the filter buttons of the sets, and the
+// All Sets view.
+templ zoomSets(v CardView, h1 bool) {
+				@peek.Heading(plural(len(v.Rows), "Set", "Sets"), h1)
 				<ul class="printings">
 					for _, r := range v.Rows {
 						<li>
@@ -324,13 +325,18 @@ templ zoomDialog(v CardView, id string, h1 bool) {
 				if len(v.Sets) > 1 {
 					@allSets(v)
 				}
+}
+
+// zoomRelated are the threads of related cards. A hover shows the peek of
+// a card, and a click opens it in the card view.
+templ zoomRelated(v CardView, h1 bool) {
 				for _, rel := range v.Related {
-					<section class="related">
-						@zoomSub(h1, rel.Label)
+					<section class="related" data-mk-peek-group>
+						@peek.Heading(rel.Label, h1)
 						<ul>
 							for _, rc := range rel.Cards {
 								<li>
-									<a class="related-card" rel="nofollow" href={ templ.SafeURL(CardURL(rc.ID)) } data-card={ rc.ID } title={ rc.Title }>
+									<a class="related-card" rel="nofollow" href={ templ.SafeURL(CardURL(rc.ID)) } data-card={ rc.ID } title={ rc.Title } data-mk-peek={ PeekPath(rc.ID) } data-mk-peek-touch="none">
 										if rc.Image != "" {
 											<img src={ rc.Image } alt="" loading="lazy" width="60" height="84"/>
 										}
@@ -341,9 +347,6 @@ templ zoomDialog(v CardView, id string, h1 bool) {
 						</ul>
 					</section>
 				}
-			</div>
-		</div>
-	</div>
 }
 
 // textParts writes runs of card text: bold trigger lists, links to the
@@ -359,7 +362,7 @@ templ textParts(parts []TextPart) {
 		} else if part.Bold {
 			<strong>{ part.Text }</strong>
 		} else if part.Link != "" {
-			<a class="mention" rel="nofollow" href={ templ.SafeURL(CardURL(part.Link)) } data-card={ part.Link }>{ part.Text }</a>
+			<a class="mention" rel="nofollow" href={ templ.SafeURL(CardURL(part.Link)) } data-card={ part.Link } data-mk-peek={ PeekPath(part.Link) } data-mk-peek-touch="none">{ part.Text }</a>
 		} else {
 			{ part.Text }
 		}
@@ -539,17 +542,6 @@ templ sortPanel(rows []SortLink) {
 			}
 		</ul>
 	</section>
-}
-
-// zoomSub is a heading in the card view, one level under the card name: h2
-// on a card page, where the name is the h1, and h3 in the card view of the
-// search page.
-templ zoomSub(h1 bool, text string) {
-	if h1 {
-		<h2 class="zoom-sub">{ text }</h2>
-	} else {
-		<h3 class="zoom-sub">{ text }</h3>
-	}
 }
 
 // setFilter is the filter button of a set row. A set with a browse page is

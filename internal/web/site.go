@@ -9,6 +9,7 @@ import (
 
 	"github.com/a-h/templ"
 	kfui "github.com/dmikalova/keyforge-ui"
+	"github.com/dmikalova/mklv-ui/assets"
 	"github.com/dmikalova/mklv-ui/layout"
 	"github.com/dmikalova/mklv-ui/robots"
 )
@@ -71,8 +72,8 @@ var Site = func() *layout.Site {
 		Manifest:       "/manifest.webmanifest",
 		AppleTouchIcon: "img/apple-touch-icon.png",
 		AppTitle:       "KF Gallery",
-		Styles:         []string{"css/app.css"},
-		Scripts:        []string{"js/text.js", "js/search.js"},
+		Styles:         []string{assets.PeekCSS, "css/app.css"},
+		Scripts:        []string{assets.Peek, "js/text.js", "js/search.js"},
 		Datastar:       true,
 	})
 	if err != nil {
@@ -117,7 +118,7 @@ func FaviconHandler() http.Handler { return Site.Files.File(Site.Theme.DefaultFa
 
 // NoIndex is the path prefixes that search engines skip, with a query too:
 // the batches, the live results, the random redirect, and the API.
-var NoIndex = []string{"/api/", "/batch", "/results", "/random"}
+var NoIndex = []string{"/api/", "/batch", "/results", "/random", "/peek/"}
 
 // RobotsHandler serves robots.txt: the shared public policy, and the
 // collage that link previews fetch, and the sitemap.

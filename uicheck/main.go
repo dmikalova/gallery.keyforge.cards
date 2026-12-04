@@ -577,7 +577,7 @@ func (c *checker) textChanges() {
 	c.expect("All sets marks the changed words", atoi(marks) >= 1, marks)
 	c.shot("all-sets")
 
-	c.jsClick(`#zoom .zoom-close`)
+	c.jsClick(`#zoom .mk-card-close`)
 }
 
 // typeQuery types a query into the search bar, as a user does, so the

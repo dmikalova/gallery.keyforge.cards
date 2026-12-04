@@ -45,6 +45,11 @@ screenshots go to `tmp/ui`.
   add a header, a footer, a dialog or a theme file here. `web.Site` gets
   them from `kfui.NewSite`. Change the house themes in keyforge-ui, and the
   components in mklv-ui.
+- **The card view is the mklv-ui card view.** `zoomView` puts the
+  gallery sections (the filter buttons, the per-printing text, the sets
+  with the All Sets view, the related cards) in `peek.Card`. `/peek/{key}`
+  serves the card view of one card to the other sites (`kfui.PeekURL`),
+  with any origin allowed. Keep it a fragment, not a page.
 - **Keep the JavaScript small.** Datastar loads the batches.
   `internal/web/static/js/search.js` holds only the zoom view, the card size,
   and the keyboard shortcuts.
