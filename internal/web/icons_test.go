@@ -54,7 +54,7 @@ func TestTextParts(t *testing.T) {
 }
 
 func TestIcons(t *testing.T) {
-	if i := HouseIcon("dis", "Dis"); i.URL != iconBase+"house/dis.webp" || i.Mask {
+	if i := HouseIcon("dis", "Dis"); i.URL != iconBase+"house-circle/dis.webp" || i.Mask {
 		t.Errorf("dis icon = %+v", i)
 	}
 
@@ -63,7 +63,7 @@ func TestIcons(t *testing.T) {
 	}
 
 	// Elders has no icon of its own: it shows the Mars icon.
-	if i := HouseIcon("elders", "Elders"); i.URL != iconBase+"house/mars.webp" {
+	if i := HouseIcon("elders", "Elders"); i.URL != iconBase+"house-circle/mars.webp" {
 		t.Errorf("elders icon = %+v", i)
 	}
 

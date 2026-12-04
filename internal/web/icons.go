@@ -100,7 +100,8 @@ const (
 // factions in Martian Civil War.
 var subHouses = search.HouseParents
 
-// HouseIcon returns the icon of a house slug, or the zero Icon.
+// HouseIcon returns the round house badge of a house slug, as on the Master
+// Vault deck page, or the zero Icon (keyforge-data ADR 0013).
 func HouseIcon(slug, label string) Icon {
 	switch slug {
 	case "none":
@@ -118,7 +119,7 @@ func HouseIcon(slug, label string) Icon {
 		return Icon{}
 	}
 
-	return Icon{URL: iconBase + "house/" + slug + ".webp", Label: label}
+	return Icon{URL: iconBase + "house-circle/" + slug + ".webp", Label: label}
 }
 
 // RarityIcon returns the icon of a rarity, or the zero Icon. The rarity Token
