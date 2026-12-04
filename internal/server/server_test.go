@@ -575,8 +575,18 @@ func TestSEO(t *testing.T) {
 		}
 	}
 
-	if !locs["https://gallery.keyforge.cards/"] || len(locs) != len(cards)+1 {
-		t.Errorf("the sitemap has %d URLs, want / and %d cards", len(locs), len(cards))
+	browse := 0
+	for _, k := range browseKinds {
+		for loc := range locs {
+			if strings.HasPrefix(loc, "https://gallery.keyforge.cards/"+k+"/") {
+				browse++
+			}
+		}
+	}
+
+	if !locs["https://gallery.keyforge.cards/"] || len(locs) != len(cards)+browse+1 {
+		t.Errorf("the sitemap has %d URLs, want /, %d browse pages and %d cards",
+			len(locs), browse, len(cards))
 	}
 
 	if body := get(t, h, "/robots.txt").Body.String(); !strings.Contains(

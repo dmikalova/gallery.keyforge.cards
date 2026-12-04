@@ -609,6 +609,38 @@ html:has(.zoom:not([hidden])) {
   color: var(--primary);
 }
 
+/* The links of the card view to the browse pages of the card. */
+.browse ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  list-style: none;
+}
+
+.browse a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+  color: var(--primary);
+}
+
+/* The heading of a browse page (/house/dis), above the facets and the
+   results. */
+.landing {
+  margin-bottom: 1rem;
+}
+
+.landing h1 {
+  font-family: var(--mk-font-heading);
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.landing p {
+  color: var(--muted);
+  max-width: 70ch;
+}
+
 /* Syntax page */
 
 .syntax {

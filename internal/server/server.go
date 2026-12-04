@@ -40,6 +40,8 @@ type Server struct {
 	feedback *feedback.Handler
 	// og draws the link preview images. Nil turns them off.
 	og *og.Renderer
+	// browseCache keeps the browse pages of the current dataset.
+	browseCache browseCache
 }
 
 // New returns a Server for the source. A nil logger means slog.Default.
@@ -74,6 +76,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /card", s.cardView)
 	mux.HandleFunc("GET /card/{id}", s.cardPage)
 	mux.HandleFunc("GET /card/{id}/og.jpg", s.cardImage)
+
+	for _, k := range browseKinds {
+		mux.HandleFunc("GET /"+k+"/{slug}", s.browseHandler(k))
+	}
+
 	mux.HandleFunc("GET /og.jpg", s.collage)
 	mux.HandleFunc("GET /syntax", func(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, web.SyntaxPage(s.feedback.Enabled(), web.Example(s.seed())))
@@ -147,11 +154,17 @@ func (s *Server) cardPage(w http.ResponseWriter, r *http.Request) {
 	s.searchPage(w, r, c)
 }
 
-// searchPage renders the search page, with the card view of c open if c is
-// not nil.
+// searchPage renders the search page of the query in the URL, with the
+// card view of c open if c is not nil.
 func (s *Server) searchPage(w http.ResponseWriter, r *http.Request, c *card.Card) {
-	q := queryOf(r)
+	s.queryPage(w, r, queryOf(r), c, nil)
+}
 
+// queryPage renders the search page of q, with the card view of c open if
+// c is not nil. bp is the browse page that shows q, or nil.
+func (s *Server) queryPage(
+	w http.ResponseWriter, r *http.Request, q string, c *card.Card, bp *browsePage,
+) {
 	e := s.src.Engine()
 	v := web.PageView{
 		// The bar shows the query in canonical form.
@@ -188,6 +201,10 @@ func (s *Server) searchPage(w http.ResponseWriter, r *http.Request, c *card.Card
 	}
 
 	v.Results = s.results(q, res, err, at)
+	if bp != nil && err == nil {
+		v.Landing = landing(bp, res)
+	}
+
 	s.render(w, r, web.SearchPage(v))
 }
 

@@ -125,10 +125,11 @@ func RobotsHandler() http.Handler {
 	return robots.Handler(robots.Extra("Allow: /og.jpg"), robots.Sitemap(Origin+"/sitemap.xml"))
 }
 
-// NoIndex reports whether the page shows a query. A search engine indexes
-// the empty search page and the card pages, not each query.
+// NoIndex reports whether the page shows a free query. A search engine
+// indexes the empty search page, the browse pages, and the card pages, not
+// each query.
 func (v PageView) NoIndex() bool {
-	return v.Query != ""
+	return v.Query != "" && v.Landing == nil
 }
 
 // aboutIntro is the first part of the About dialog.

@@ -223,6 +223,7 @@ func (s *Server) markedCard(c *card.Card, shown int, q string) web.CardView {
 	e := s.src.Engine()
 	cv := web.NewCardView(c, shown, e.Labels(), s.setNames, e.Card)
 	cv.Mark(e.Filters(q))
+	cv.Browse = s.browseLinks(c)
 
 	return cv
 }

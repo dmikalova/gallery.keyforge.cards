@@ -94,6 +94,28 @@ type Results struct {
 	Tiles []Tile
 	// Next is the URL of the next batch, or empty.
 	Next string
+	// Landing is the heading of a browse page, or nil. A new query drops it.
+	Landing *Landing
+}
+
+// Landing is a browse page: the cards of one house, set, type, or rarity
+// at a fixed path, such as /house/dis. It shows the results of one term.
+// Search engines index it: it has its own title, h1, and canonical link.
+type Landing struct {
+	// Path is the canonical path, such as "/house/dis".
+	Path string
+	// Heading is the h1 and the start of the title, such as "Dis cards".
+	Heading string
+	// Description is the meta description.
+	Description string
+	// Intro is the line under the heading: the count, and the sets or the
+	// houses of the cards.
+	Intro string
+}
+
+// BrowseLink is a link to a browse page.
+type BrowseLink struct {
+	Label, URL string
 }
 
 // PageView is the search page.
@@ -307,6 +329,9 @@ type CardView struct {
 	Related []RelatedView
 	// Print is the index of the shown printing.
 	Print int
+	// Browse are the links to the browse pages of the card: its house, its
+	// type, and its sets.
+	Browse []BrowseLink
 }
 
 // Field is one labeled value. In the card view, a click on a value with a

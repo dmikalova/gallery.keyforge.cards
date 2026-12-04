@@ -13,7 +13,9 @@ templ SearchPage(v PageView) {
 			if v.Card != nil {
 				@zoomDialog(*v.Card, "zoom", true)
 			} else {
-				<h1 class="mk-sr">{ PageTitle(v.Query) }</h1>
+				if v.Landing == nil {
+					<h1 class="mk-sr">{ PageTitle(v.Query) }</h1>
+				}
 				<div id="zoom" class="zoom" hidden></div>
 			}
 			<div id="zoom-next" hidden></div>
@@ -40,6 +42,12 @@ templ ResultsView(r Results) {
 				}
 			</div>
 		} else {
+			if r.Landing != nil {
+				<header class="landing">
+					<h1>{ r.Landing.Heading }</h1>
+					<p>{ r.Landing.Intro }</p>
+				</header>
+			}
 			<div class="layout">
 				<aside class="facets">
 					<div class="summary">
@@ -344,6 +352,16 @@ templ zoomDialog(v CardView, id string, h1 bool) {
 							}
 						</ul>
 					</section>
+				}
+				if len(v.Browse) > 0 {
+					<nav class="browse" aria-label="Browse">
+						@zoomSub(h1, "Browse")
+						<ul>
+							for _, b := range v.Browse {
+								<li><a href={ templ.SafeURL(b.URL) }>{ b.Label }</a></li>
+							}
+						</ul>
+					</nav>
 				}
 			</div>
 		</div>

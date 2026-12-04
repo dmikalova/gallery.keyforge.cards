@@ -26,11 +26,13 @@ func frame(title, description string, v PageView, live bool) layout.Page {
 	}
 
 	// The canonical URL is the site origin and the routed path. It keeps
-	// only q of the query: a card page is its own canonical, and a query
-	// page (noindex) points at /?q=.
+	// only q of the query: a card page is its own canonical, a browse page
+	// is its own path, and a query page (noindex) points at /?q=.
 	switch {
 	case v.Card != nil:
 		p.Path = CardPageURL(v.Card.ID)
+	case v.Landing != nil:
+		p.Path = v.Landing.Path
 	case v.Query != "":
 		p.Path = "/?q=" + url.QueryEscape(v.Query)
 	default:
@@ -49,6 +51,15 @@ func frame(title, description string, v PageView, live bool) layout.Page {
 			Description: v.Meta.Description,
 			Image:       v.Meta.Image,
 			ImageAlt:    v.Meta.Title,
+		}
+	case v.Landing != nil:
+		p.FullTitle = v.Landing.Heading + " · KeyForge card gallery"
+		p.Description = v.Landing.Description
+		p.OG = layout.OG{
+			Title:       v.Landing.Heading,
+			Description: v.Landing.Description,
+			Image:       v.Collage,
+			ImageAlt:    v.Landing.Heading + " from the KeyForge card gallery",
 		}
 	case v.Collage != "":
 		p.OG = layout.OG{Image: v.Collage, ImageAlt: "KeyForge cards from the gallery"}

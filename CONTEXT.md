@@ -41,3 +41,9 @@ values.
 **Zoom view**:
 The large view of one card. A click or tap opens it and closes it. The left
 and right arrow keys and a swipe go to the result before and after.
+
+**Browse page**:
+A fixed page of the results of one term: `/house/dis`, `/set/grimreminders`,
+`/type/creature`, `/rarity/rare`. It has its own title, h1, and canonical
+link, and the sitemap lists it. The slug is the value in lowercase letters and
+digits. Another spelling (`/set/gr`, `/house/Dis`) redirects to it with 301.
