@@ -299,9 +299,10 @@ func splitMentions(text string, ms []card.Mention) []TextPart {
 	return append(out, splitMentions(text[at+len(m.Title):], ms)...)
 }
 
-// textIcons are the icon tokens in the card text of the dataset.
+// textIcons are the icon tokens in the card text of the dataset. The tide
+// icon is in color, as in the card text of the printed cards.
 var textIcons = map[string]Icon{
-	"{tide}": {URL: iconBase + "stat/tide.svg", Mask: true, Label: "Tide"},
+	"{tide}": {URL: iconBase + "stat/tide.svg", Label: "Tide"},
 }
 
 // IconParts puts the icons of the printed card in the plain runs of parts:

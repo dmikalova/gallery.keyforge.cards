@@ -38,7 +38,7 @@ func TestFlavorLinesKeepTheAttribution(t *testing.T) {
 
 func TestIconPartsShowTheTide(t *testing.T) {
 	parts := IconParts([]TextPart{{Text: "{tide} Reap: Raise the tide."}})
-	if len(parts) != 2 || parts[0].Icon.Label != "Tide" ||
+	if len(parts) != 2 || parts[0].Icon.Label != "Tide" || parts[0].Icon.Mask ||
 		parts[1].Text != " Reap: Raise the tide." {
 		t.Errorf("parts = %+v", parts)
 	}
