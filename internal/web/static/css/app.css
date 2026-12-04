@@ -755,6 +755,12 @@ a.set-filter {
   gap: 0.15rem;
 }
 
+/* Line up a note with the text of a filter chip: the chip padding and
+   border, less its negative margin. */
+.zoom dd.notes .note {
+  padding-left: calc(0.25rem + 1px);
+}
+
 /* A set chip whose printing has its own card text. */
 .text-changed {
   display: inline-flex;
