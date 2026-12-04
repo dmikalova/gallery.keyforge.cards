@@ -291,7 +291,10 @@ func (c *checker) tileLinks() {
 	c.expect("a tile links to its card page", strings.HasPrefix(href, "/card/"), href)
 	c.click(".grid .tile")
 	got := c.eval(`location.pathname + ' ' + String(!document.getElementById('zoom').hidden)`)
-	c.expect("a click on a tile opens the card view in place", got == "/ true", got)
+	c.expect(
+		"a click on a tile opens the card view in place, at the card URL",
+		got == href+" true", got,
+	)
 	c.eval(
 		`(() => { document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); return '' })()`,
 	)

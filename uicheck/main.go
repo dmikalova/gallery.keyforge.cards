@@ -131,8 +131,11 @@ func run(base, out string, w width) bool {
 		c.headerOneLine()
 	}
 
+	c.browsePage()
+
 	if w.mobile {
 		c.cardViewHoldsScroll()
+		c.phoneFacets()
 		c.scrolledHeader()
 	}
 
@@ -380,8 +383,11 @@ func (c *checker) cardFilters() {
 	// Closing the card view shows the new results.
 	c.must(chromedp.Run(c.ctx, chromedp.KeyEvent("\x1b")))
 	c.wait(600 * time.Millisecond)
-	u := c.eval(`location.search`)
-	c.expect("closed card view drops card=", !c.zoomOpen() && !strings.Contains(u, "card="), u)
+	u := c.eval(`location.pathname + location.search`)
+	c.expect(
+		"closed card view drops the card",
+		!c.zoomOpen() && !strings.Contains(u, "card"), u,
+	)
 	c.expect("URL has the new query", strings.Contains(u, "set"), u)
 }
 
@@ -466,7 +472,7 @@ func (c *checker) cardPage() {
 
 	c.open("/card/" + id)
 	u := c.eval(`location.pathname + location.search`)
-	c.expect("card page opens the card view", c.zoomOpen() && u == "/?card="+id, u)
+	c.expect("card page opens the card view", c.zoomOpen() && u == "/card/"+id, u)
 	c.must(chromedp.Run(c.ctx, chromedp.KeyEvent("\x1b")))
 	c.wait(500 * time.Millisecond)
 	u = c.eval(`location.pathname + location.search`)
@@ -908,4 +914,43 @@ func (c *checker) iconSizes() {
 	)
 	c.expect("no card view icon is larger than 32px", got == "ok", got)
 	c.shot("all-sets-houses")
+}
+
+// browsePage checks a browse page: its heading, its results, and the
+// browse page URL that stays in the address bar.
+func (c *checker) browsePage() {
+	c.open("/house/dis")
+	got := c.eval(
+		`location.pathname + ' ' + document.querySelectorAll('h1').length + ' ' + ` +
+			`(document.querySelector('.landing h1')?.textContent || '') + ' ' + ` +
+			`document.querySelectorAll('.grid .tile').length`,
+	)
+	c.expect(
+		"browse page has one h1 and results",
+		strings.HasPrefix(got, "/house/dis 1 Dis cards ") &&
+			!strings.HasSuffix(got, " 0"),
+		got,
+	)
+	c.shot("browse")
+}
+
+// phoneFacets checks that on a phone no facet value is cut at the edge of
+// its column, and that the cards start close under the facets.
+func (c *checker) phoneFacets() {
+	for _, path := range []string{"/", "/house/dis"} {
+		c.open(path)
+		cut := c.eval(
+			`[...document.querySelectorAll('.facet-list .facet a')].filter(a => ` +
+				`[...a.children].some(e => e.getBoundingClientRect().right > ` +
+				`a.getBoundingClientRect().right + 1)).map(a => a.textContent.trim()).join('|')`,
+		)
+		c.expect("phone facet values are not cut: "+path, cut == "", cut)
+
+		gap := c.eval(
+			`String(Math.round(document.querySelector('.grid').getBoundingClientRect().top - ` +
+				`document.querySelector('.summary').getBoundingClientRect().bottom))`,
+		)
+		n, _ := strconv.Atoi(gap)
+		c.expect("phone facets are short: "+path, n > 0 && n <= 320, gap+"px")
+	}
 }

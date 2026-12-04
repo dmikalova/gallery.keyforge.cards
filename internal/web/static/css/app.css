@@ -699,6 +699,13 @@ html:has(.zoom:not([hidden])) {
     margin-bottom: 0.5rem;
   }
 
+  /* A name longer than the column (Draconian Measures, a long artist
+     name) wraps to a second line. */
+  .facet-list .facet .label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .facet-list > .facet h2 {
     position: sticky;
     top: 0;
@@ -951,21 +958,6 @@ html:has(.zoom:not([hidden])) {
   color: var(--on-surface);
 }
 
-/* On a phone each facet column is as wide as its longest label, so a long
-   label such as Unfathomable stays on one line with a gap before its
-   count. The facet list scrolls sideways. */
-@media (max-width: 720px) {
-  .facet {
-    flex: none;
-    width: max-content;
-    min-width: 150px;
-  }
-
-  .facet a {
-    gap: 1rem;
-  }
-}
-
 /* The notes of a card (card.Note) are plain text, one on each line. */
 .zoom dd.notes {
   display: flex;
@@ -1180,12 +1172,6 @@ select:focus {
   background-color: currentColor;
   -webkit-mask: var(--sort-ico) center / contain no-repeat;
   mask: var(--sort-ico) center / contain no-repeat;
-}
-
-@media (max-width: 720px) {
-  .facet.sort-panel {
-    width: 240px;
-  }
 }
 
 /* The house buttons of a set row whose card has a printing in each house
