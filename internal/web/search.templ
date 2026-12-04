@@ -101,11 +101,16 @@ templ facetGroup(g FacetGroup) {
 	</section>
 }
 
+// facetLink is one facet value. It is a link, so a crawler and a page without
+// scripts reach the search. With scripts a click toggles the term, so the link
+// is a toggle button (role and aria-pressed). search.js gives it the Space
+// key of a button.
 templ facetLink(c FacetLink) {
 	<li data-o={ itoa(c.Order) } data-n={ itoa(c.N) }>
 		<a
 			href={ templ.SafeURL(c.URL) }
 			rel="nofollow"
+			role="button"
 			class={ templ.KV("active", c.Active), templ.KV("excluded", c.Excluded) }
 			aria-pressed={ strconv.FormatBool(c.Active || c.Excluded) }
 			title={ toggleTitle(c) }
@@ -202,7 +207,7 @@ templ zoomDialog(v CardView, id string, h1 bool) {
 				if h1 {
 					<h1>{ v.Title }</h1>
 				} else {
-					<h2>{ v.Title }</h2>
+					<h2 class="zoom-title">{ v.Title }</h2>
 				}
 				<dl>
 					@filterRow("House", []Field{v.House})
@@ -268,7 +273,7 @@ templ zoomDialog(v CardView, id string, h1 bool) {
 						</div>
 					}
 				}
-				<h3>{ plural(len(v.Rows), "Set", "Sets") }</h3>
+				@zoomSub(h1, plural(len(v.Rows), "Set", "Sets"))
 				<ul class="printings">
 					for _, r := range v.Rows {
 						<li>
@@ -325,7 +330,7 @@ templ zoomDialog(v CardView, id string, h1 bool) {
 				}
 				for _, rel := range v.Related {
 					<section class="related">
-						<h3>{ rel.Label }</h3>
+						@zoomSub(h1, rel.Label)
 						<ul>
 							for _, rc := range rel.Cards {
 								<li>
@@ -490,7 +495,8 @@ templ allSetsIcon() {
 
 // sortPanel is the sort panel at the top of the sidebar, like a facet: one
 // chip for each sort key. The chips build the sort list (SortLink). A chip
-// in the list shows its place and its order icon.
+// in the list shows its place and its order icon. Each chip is a link with
+// role="button", as facetLink.
 templ sortPanel(rows []SortLink) {
 	<section class="facet sort-panel">
 		<h2>Sort</h2>
@@ -500,6 +506,7 @@ templ sortPanel(rows []SortLink) {
 					<a
 						href={ templ.SafeURL(s.URL) }
 						rel="nofollow"
+						role="button"
 						class={ templ.KV("active", s.Active) }
 						aria-pressed={ strconv.FormatBool(s.Active) }
 						data-on:click__prevent={ action("sort", "value", s.Value) }
@@ -516,4 +523,15 @@ templ sortPanel(rows []SortLink) {
 			}
 		</ul>
 	</section>
+}
+
+// zoomSub is a heading in the card view, one level under the card name: h2
+// on a card page, where the name is the h1, and h3 in the card view of the
+// search page.
+templ zoomSub(h1 bool, text string) {
+	if h1 {
+		<h2 class="zoom-sub">{ text }</h2>
+	} else {
+		<h3 class="zoom-sub">{ text }</h3>
+	}
 }

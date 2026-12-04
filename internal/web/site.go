@@ -71,7 +71,6 @@ var Site = func() *layout.Site {
 		Manifest:       "/manifest.webmanifest",
 		AppleTouchIcon: "img/apple-touch-icon.png",
 		AppTitle:       "KF Gallery",
-		Fonts:          []layout.Font{{Name: "font/TeutonFett-Regular.woff", Type: "font/woff"}},
 		Styles:         []string{"css/app.css"},
 		Scripts:        []string{"js/text.js", "js/search.js"},
 		Datastar:       true,

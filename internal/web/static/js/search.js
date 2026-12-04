@@ -112,6 +112,16 @@
     if (e.target.closest?.(pressable)) e.preventDefault();
   });
 
+  // A facet value and a sort chip are links with role="button". Enter
+  // follows a link. Space presses a button, so Space clicks them too.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== " " || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    const a = e.target.closest?.('a[role="button"]');
+    if (!a) return;
+    e.preventDefault();
+    a.click();
+  });
+
   const cardParam = () => new URLSearchParams(location.search).get("card");
 
   const withCard = (id) => {
