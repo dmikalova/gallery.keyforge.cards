@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -25,6 +26,14 @@ const (
 
 // browseKinds are the kinds in the order of the sitemap.
 var browseKinds = []string{kindHouse, kindSet, kindType, kindRarity}
+
+// skipped are the values that get no browse page, by kind: the reference
+// cards, and the rarities that are not a printed rarity of a deck card. A
+// path with one of them gets the 404 page.
+var skipped = map[string][]string{
+	kindType:   {"reference"},
+	kindRarity: {"anomaly", "tokencreature"},
+}
 
 // browsePage is one browse page: the results of one facet term.
 type browsePage struct {
@@ -51,6 +60,8 @@ type browseIndex struct {
 	// bySlug finds a page by kind and by each spelling of its value in
 	// slug form: the canonical slug, the label, and for a set the code.
 	bySlug map[string]map[string]*browsePage
+	// byTerm finds a page by its query in canonical form.
+	byTerm map[string]*browsePage
 }
 
 // browseCache keeps the browse index of the current dataset. The source
@@ -80,7 +91,10 @@ func (s *Server) browse() *browseIndex {
 // newBrowseIndex makes the browse pages of every house, set, type, and
 // rarity that a card has. The cards without a house get no page.
 func newBrowseIndex(e *search.Engine) *browseIndex {
-	idx := &browseIndex{bySlug: map[string]map[string]*browsePage{}}
+	idx := &browseIndex{
+		bySlug: map[string]map[string]*browsePage{},
+		byTerm: map[string]*browsePage{},
+	}
 	for _, k := range browseKinds {
 		idx.bySlug[k] = map[string]*browsePage{}
 	}
@@ -123,16 +137,25 @@ func (idx *browseIndex) add(
 	aliases ...string,
 ) {
 	p := &browsePage{kind: kind, slug: slugOf(value), term: canonical(e, c.Term), label: c.Label}
-	if p.slug == "" || c.N == 0 || idx.bySlug[kind][p.slug] != nil {
+	if p.slug == "" || c.N == 0 || idx.bySlug[kind][p.slug] != nil ||
+		slices.Contains(skipped[kind], p.slug) {
 		return
 	}
 
 	idx.pages = append(idx.pages, p)
 	idx.bySlug[kind][p.slug] = p
+	idx.byTerm[p.term] = p
 
-	for _, a := range append([]string{c.Label}, aliases...) {
+	// The query of the page in another spelling of the value is the same
+	// page too: set:gr, set:grimreminders, and set:"Grim Reminders".
+	for _, a := range append([]string{value, c.Label}, aliases...) {
 		if s := slugOf(a); s != "" && idx.bySlug[kind][s] == nil {
 			idx.bySlug[kind][s] = p
+		}
+
+		t := canonical(e, c.Field+`:"`+strings.ReplaceAll(a, `"`, "")+`"`)
+		if t != "" && idx.byTerm[t] == nil {
+			idx.byTerm[t] = p
 		}
 	}
 }
@@ -190,6 +213,46 @@ func (s *Server) browseHandler(kind string) http.HandlerFunc {
 
 		s.queryPage(w, r, p.term, nil, p)
 	}
+}
+
+// browsePath returns the path of the browse page whose query is q in
+// canonical form, or "".
+func (s *Server) browsePath(q string) string {
+	if q == "" {
+		return ""
+	}
+
+	if p := s.browse().byTerm[canonical(s.src.Engine(), q)]; p != nil {
+		return p.path()
+	}
+
+	return ""
+}
+
+// browseRedirect returns the browse page URL of a search page whose query
+// is the query of a browse page (/?q=h:dis is /house/dis), or "". It keeps
+// at= and card=, because the browse page shows them the same way: the
+// place in the results and the open card view. It drops the other
+// parameters.
+func (s *Server) browseRedirect(r *http.Request) string {
+	path := s.browsePath(queryOf(r))
+	if path == "" {
+		return ""
+	}
+
+	keep := url.Values{}
+
+	for _, k := range []string{"at", "card"} {
+		if v := r.URL.Query().Get(k); v != "" {
+			keep.Set(k, v)
+		}
+	}
+
+	if len(keep) > 0 {
+		return path + "?" + keep.Encode()
+	}
+
+	return path
 }
 
 // landing returns the heading part of a browse page from its results: the

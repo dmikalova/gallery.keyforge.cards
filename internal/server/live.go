@@ -132,11 +132,15 @@ func (s *Server) live(w http.ResponseWriter, r *http.Request) {
 
 	// The URL and the title hold the canonical query, with repeated
 	// directives merged, also while the bar keeps the typed text.
+	// The query of a browse page gets the browse page URL.
 	canon := canonical(e, q)
-	update, _ := json.Marshal(map[string]any{
-		"url":   web.SearchURL(canon),
-		"title": web.PageTitle(canon),
-	})
+	u, title := web.SearchURL(canon), web.PageTitle(canon)
+
+	if p := s.browse().byTerm[canon]; canon != "" && p != nil {
+		u, title = p.path(), p.heading()+" · KeyForge card gallery"
+	}
+
+	update, _ := json.Marshal(map[string]any{"url": u, "title": title})
 	send("the URL", sse.ExecuteScript("window.kfsearch && kfsearch.update("+string(update)+")"))
 }
 

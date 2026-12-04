@@ -14,7 +14,6 @@ import (
 	"image/color"
 	"image/jpeg"
 	"io"
-	"math"
 	"net/http"
 	"strings"
 	"sync"
@@ -25,8 +24,6 @@ import (
 	"github.com/dmikalova/mklv-ui/preview"
 	"golang.org/x/image/draw"
 	"golang.org/x/image/font"
-	"golang.org/x/image/font/gofont/gobold"
-	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
 	"golang.org/x/image/webp"
@@ -37,15 +34,6 @@ import (
 const (
 	Width  = 1200
 	Height = 630
-)
-
-// The colors of the previews: the default theme of the site.
-var (
-	background = color.RGBA{0x1a, 0x0f, 0x20, 0xff}
-	glow       = color.RGBA{0x3d, 0x2b, 0x47, 0xff}
-	orange     = color.RGBA{0xf5, 0xa6, 0x23, 0xff}
-	text       = color.RGBA{0xef, 0xdc, 0xf5, 0xff}
-	muted      = color.RGBA{0xbc, 0xaf, 0xc6, 0xff}
 )
 
 // maxImage is the largest card image that the renderer reads.
@@ -61,7 +49,11 @@ type Renderer struct {
 	drawn  *lru[[]byte]
 	faces  faces
 	// look is the Cards spec of keyforge-ui without cards, for the collage.
+	// Its palette and fonts are the look of the card previews too.
 	look preview.Spec
+	// base is the background of a card preview: the gradient and the glow
+	// of the site look.
+	base *image.RGBA
 }
 
 type faces struct {
@@ -70,15 +62,18 @@ type faces struct {
 
 // New returns a Renderer.
 func New() (*Renderer, error) {
-	bold, err := opentype.Parse(gobold.TTF)
+	look, err := galleryLook()
 	if err != nil {
 		return nil, err
 	}
 
-	regular, err := opentype.Parse(goregular.TTF)
+	// The card name is in the title font of the site, the rest in Inter.
+	inter, err := preview.DefaultFonts()
 	if err != nil {
 		return nil, err
 	}
+
+	title, regular, bold := look.Fonts.Title, inter.Text, inter.Title
 
 	face := func(f *opentype.Font, size float64) (font.Face, error) {
 		return opentype.NewFace(
@@ -88,7 +83,7 @@ func New() (*Renderer, error) {
 	}
 
 	var fs faces
-	if fs.head, err = face(bold, 46); err != nil {
+	if fs.head, err = face(title, 46*look.Fonts.TitleScale); err != nil {
 		return nil, err
 	}
 
@@ -104,12 +99,13 @@ func New() (*Renderer, error) {
 		return nil, err
 	}
 
-	look, err := galleryLook()
+	base, err := preview.Render(preview.Spec{Palette: look.Palette, Fonts: look.Fonts}, preview.OG)
 	if err != nil {
 		return nil, err
 	}
 
 	return &Renderer{
+		base:   base,
 		client: &http.Client{Timeout: 8 * time.Second},
 		fetch:  semaphore.NewWeighted(4),
 		cards:  newLRU[image.Image](96),
@@ -187,7 +183,8 @@ func (r *Renderer) Card(ctx context.Context, key, url string, t CardText) ([]byt
 		return b, nil
 	}
 
-	dst := canvas()
+	dst := image.NewRGBA(r.base.Bounds())
+	copy(dst.Pix, r.base.Pix)
 
 	imgs := r.load(ctx, []string{url, t.HouseIcon})
 	if img := imgs[0]; img != nil {
@@ -206,7 +203,7 @@ func (r *Renderer) Card(ctx context.Context, key, url string, t CardText) ([]byt
 	x, right := 520, Width-50
 	y := 100
 	for _, line := range wrap(r.faces.head, t.Title, right-x) {
-		drawText(dst, r.faces.head, line, x, y, orange)
+		drawText(dst, r.faces.head, line, x, y, r.look.Palette.Title)
 		y += 54
 	}
 
@@ -216,7 +213,7 @@ func (r *Renderer) Card(ctx context.Context, key, url string, t CardText) ([]byt
 	}
 
 	for _, line := range wrap(r.faces.small, t.Traits, right-x) {
-		drawText(dst, r.faces.small, line, x, y, muted)
+		drawText(dst, r.faces.small, line, x, y, r.look.Palette.Muted)
 		y += 32
 	}
 
@@ -237,7 +234,7 @@ func (r *Renderer) Card(ctx context.Context, key, url string, t CardText) ([]byt
 	y = r.paragraphs(dst, t.Body, x, y, right-x, bottom) + 10
 
 	for _, line := range foot {
-		drawText(dst, r.faces.small, line, x, y, muted)
+		drawText(dst, r.faces.small, line, x, y, r.look.Palette.Muted)
 		y += 32
 	}
 
@@ -258,7 +255,7 @@ func (r *Renderer) head(dst draw.Image, t CardText, house image.Image, x, y int)
 		x += icon + 10
 	}
 
-	drawText(dst, r.faces.body, t.Head, x, y, muted)
+	drawText(dst, r.faces.body, t.Head, x, y, r.look.Palette.Muted)
 	x += font.MeasureString(r.faces.body, t.Head).Ceil() + 16
 
 	if t.Power != "" {
@@ -299,7 +296,7 @@ func (r *Renderer) paragraphs(dst draw.Image, body string, x, y, width, bottom i
 			line = strings.TrimRight(line, " .,;:") + "…"
 		}
 
-		drawText(dst, r.faces.body, line, x, y, text)
+		drawText(dst, r.faces.body, line, x, y, r.look.Palette.Text)
 		y += 38
 	}
 
@@ -376,29 +373,6 @@ func (r *Renderer) get(ctx context.Context, u string) (image.Image, error) {
 	}
 
 	return webp.Decode(io.LimitReader(resp.Body, maxImage))
-}
-
-// canvas returns the background: the page color with a soft glow in the
-// middle.
-func canvas() *image.RGBA {
-	dst := image.NewRGBA(image.Rect(0, 0, Width, Height))
-
-	for y := range Height {
-		for x := range Width {
-			dx := (float64(x) - Width/2) / (Width / 2)
-			dy := (float64(y) - Height*0.45) / (Height * 0.8)
-			t := math.Max(0, 1-math.Sqrt(dx*dx+dy*dy))
-			dst.SetRGBA(x, y, mix(background, glow, t))
-		}
-	}
-
-	return dst
-}
-
-func mix(a, b color.RGBA, t float64) color.RGBA {
-	m := func(x, y uint8) uint8 { return uint8(float64(x) + (float64(y)-float64(x))*t) }
-
-	return color.RGBA{m(a.R, b.R), m(a.G, b.G), m(a.B, b.B), 0xff}
 }
 
 func drawText(dst draw.Image, f font.Face, s string, x, y int, c color.Color) {

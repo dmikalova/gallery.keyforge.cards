@@ -76,7 +76,7 @@
 
   // ---- The card view -------------------------------------------------
 
-  // The URL holds the open card (card=ID), so a reload and the back button
+  // The URL holds the open card (/card/ID), so a reload and the back button
   // work. A card view that the page opened puts a history entry, so back
   // closes it or goes to the card before.
   let opener = null;
@@ -122,12 +122,21 @@
     a.click();
   });
 
-  const cardParam = () => new URLSearchParams(location.search).get("card");
+  // An open card view has the card page URL (/card/ID), with the query of
+  // the results. home is the path of the results under it: "/", or a
+  // browse page such as "/house/dis". An old link with card=ID works too.
+  const cardPath = "/card/";
+  let home = location.pathname.startsWith(cardPath) ? "/" : location.pathname;
+
+  const cardParam = () =>
+    location.pathname.startsWith(cardPath)
+      ? decodeURIComponent(location.pathname.slice(cardPath.length))
+      : new URLSearchParams(location.search).get("card");
 
   const withCard = (id) => {
     const url = new URL(location.href);
-    if (id) url.searchParams.set("card", id);
-    else url.searchParams.delete("card");
+    url.searchParams.delete("card");
+    url.pathname = id ? cardPath + encodeURIComponent(id) : home;
     return url;
   };
 
@@ -327,13 +336,16 @@
     update({ url, title }) {
       const now = new URL(location.href);
       const next = new URL(url, location.href);
-      if (now.searchParams.get("q") !== next.searchParams.get("q")) {
+      // The results are new if the path of the results or the query is.
+      const was = home + "?" + now.searchParams.get("q");
+      home = next.pathname;
+      if (was !== home + "?" + next.searchParams.get("q")) {
         window.scrollTo(0, 0);
         const z = zoom();
         if (fromCard && z && !z.hidden) {
           // The card entries behind this one have the old query, so the
           // card view now closes in place (closeZoom without a card state).
-          next.searchParams.set("card", z.dataset.card);
+          next.pathname = cardPath + encodeURIComponent(z.dataset.card);
           history.replaceState(null, "", next);
           const card = z.querySelector(".zoom-card");
           if (card) card.scrollTop = fromCard.scroll;
@@ -914,17 +926,9 @@
   };
 
   document.addEventListener("DOMContentLoaded", () => {
-    // A page that opens with a card (?card=ID) gets a results entry under
-    // the card entry, so that closing the card view goes to the results.
-    // A card page (/card/ID) becomes the search URL with card=ID, which
-    // has the same link preview, so closing the card view and the history
-    // work as on the search page.
-    if (location.pathname.startsWith("/card/")) {
-      const url = new URL("/", location.href);
-      url.search = location.search;
-      url.searchParams.set("card", decodeURIComponent(location.pathname.slice(6)));
-      history.replaceState(null, "", url);
-    }
+    // A page that opens with a card (/card/ID, or an old ?card=ID link)
+    // gets a results entry under the card entry, so that closing the card
+    // view goes to the results. The card entry keeps the card page URL.
     const z0 = zoom();
     const id0 = cardParam();
     if (id0 && z0 && !z0.hidden && !(history.state && history.state.kfcard)) {

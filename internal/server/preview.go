@@ -1,11 +1,16 @@
 package server
 
 import (
+	"hash/fnv"
+	"io"
 	"math/rand/v2"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/dmikalova/keyforge-data/card"
 
 	"github.com/dmikalova/keyforge-gallery/internal/catalog"
 	"github.com/dmikalova/keyforge-gallery/internal/og"
@@ -183,4 +188,26 @@ func writeJPEG(w http.ResponseWriter, b []byte) {
 	w.Header().Set("Cache-Control", cachePreview)
 	w.Header().Set("Content-Length", strconv.Itoa(len(b)))
 	_, _ = w.Write(b)
+}
+
+// dailyCard returns the card of the day of now (UTC): a card with an image,
+// picked by a hash of the date. Each day has another card.
+func dailyCard(e *search.Engine, now time.Time) *card.Card {
+	res, err := e.Search("")
+	if err != nil || len(res.Items) == 0 {
+		return nil
+	}
+
+	h := fnv.New64a()
+	_, _ = io.WriteString(h, now.UTC().Format(time.DateOnly))
+	start := int(h.Sum64() % uint64(len(res.Items)))
+
+	for i := range res.Items {
+		it := res.Items[(start+i)%len(res.Items)]
+		if catalog.ImageURL(it.Printing.Image) != "" {
+			return it.Card
+		}
+	}
+
+	return nil
 }

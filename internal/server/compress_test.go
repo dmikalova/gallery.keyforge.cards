@@ -8,7 +8,7 @@ import (
 
 // TestPagesAreCompressed checks that a results page is sent with brotli.
 func TestPagesAreCompressed(t *testing.T) {
-	r := httptest.NewRequest(http.MethodGet, "/?q=house%3Abrobnar", nil)
+	r := httptest.NewRequest(http.MethodGet, "/?q=house%3Abrobnar+sort%3Aname", nil)
 	r.Header.Set("Accept-Encoding", "gzip, deflate, br")
 
 	w := httptest.NewRecorder()

@@ -678,11 +678,32 @@ html:has(.zoom:not([hidden])) {
   }
 
   /* The count and the slider sit in one row above the facets, and the
-     facets scroll sideways below them. */
+     facets scroll sideways below them: two whole columns fit the screen,
+     so a scroll stops at a column and no name is cut at the edge. A long
+     facet scrolls inside its column, so the facets stay short and the
+     cards start close under them. */
   .facet-list {
-    display: flex;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 1rem) / 2);
     gap: 1rem;
     overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    align-items: start;
+  }
+
+  .facet-list > .facet {
+    scroll-snap-align: start;
+    max-height: 15rem;
+    overflow-y: auto;
+    margin-bottom: 0.5rem;
+  }
+
+  .facet-list > .facet h2 {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
   }
 
   .facets .summary {

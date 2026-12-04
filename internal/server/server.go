@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/dmikalova/keyforge-data/card"
@@ -137,6 +138,12 @@ func queryOf(r *http.Request) string {
 // view of the card, so a link to a card and a reload with the card view open
 // work.
 func (s *Server) page(w http.ResponseWriter, r *http.Request) {
+	if to := s.browseRedirect(r); to != "" {
+		http.Redirect(w, r, to, http.StatusMovedPermanently)
+
+		return
+	}
+
 	s.searchPage(w, r, s.src.Engine().Card(r.URL.Query().Get("card")))
 }
 
@@ -176,9 +183,13 @@ func (s *Server) queryPage(
 	}
 
 	// A search shows a collage of its results. The plain search page shows
-	// the Cards preview of keyforge-ui, the default of the frame.
+	// the card of the day: its URL changes each day, so a chat app shows
+	// another card each day.
 	if strings.TrimSpace(q) != "" {
 		v.Collage = siteURL(r) + "/og.jpg?" + collageParams(q, s.seed())
+	} else if d := dailyCard(e, time.Now()); d != nil {
+		v.Collage = siteURL(r) + web.CardPageURL(d.ID) + "/og.jpg"
+		v.CollageAlt = d.Title + ", a KeyForge card, with its text"
 	}
 
 	if c != nil {

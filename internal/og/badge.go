@@ -125,3 +125,10 @@ func (r *Renderer) badge(dst draw.Image, armor bool, x, y, size int, number stri
 
 	return size
 }
+
+// mix returns a+(b-a)*t, opaque.
+func mix(a, b color.RGBA, t float64) color.RGBA {
+	m := func(x, y uint8) uint8 { return uint8(float64(x) + (float64(y)-float64(x))*t) }
+
+	return color.RGBA{m(a.R, b.R), m(a.G, b.G), m(a.B, b.B), 0xff}
+}

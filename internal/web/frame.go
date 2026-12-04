@@ -62,7 +62,10 @@ func frame(title, description string, v PageView, live bool) layout.Page {
 			ImageAlt:    v.Landing.Heading + " from the KeyForge card gallery",
 		}
 	case v.Collage != "":
-		p.OG = layout.OG{Image: v.Collage, ImageAlt: "KeyForge cards from the gallery"}
+		p.OG = layout.OG{
+			Image:    v.Collage,
+			ImageAlt: cmp.Or(v.CollageAlt, "KeyForge cards from the gallery"),
+		}
 	default:
 		p.OG = galleryOG
 	}

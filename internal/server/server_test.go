@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/dmikalova/keyforge-data/card"
 
@@ -46,12 +47,12 @@ func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder
 }
 
 func TestPageShowsResultsAndFacets(t *testing.T) {
-	w := get(t, handler(t), "/?q="+url.QueryEscape("h:brobnar"))
+	w := get(t, handler(t), "/?q="+url.QueryEscape("h:brobnar sort:name"))
 	body := w.Body.String()
 
 	for _, want := range []string{
-		`id="q" name="q" type="search" value="house:brobnar"`,
-		`data-signals="{&#34;q&#34;:&#34;house:brobnar&#34;}"`,
+		`id="q" name="q" type="search" value="house:brobnar sort:name"`,
+		`data-signals="{&#34;q&#34;:&#34;house:brobnar sort:name&#34;}"`,
 		`class="tile"`,
 		`ageofascension/001.webp`,
 		` House</button></h2>`,
@@ -296,7 +297,7 @@ func TestRobots(t *testing.T) {
 	for _, c := range []struct{ target, tag string }{
 		{"/", "noai, noimageai"},
 		{"/syntax", "noai, noimageai"},
-		{"/?q=" + url.QueryEscape("house:brobnar"), "noindex, nofollow, noai, noimageai"},
+		{"/?q=" + url.QueryEscape("house:brobnar sort:name"), "noindex, nofollow, noai, noimageai"},
 		{"/batch?offset=0", "noindex, nofollow, noai, noimageai"},
 		{"/api/cards", "noindex, nofollow, noai, noimageai"},
 	} {
@@ -311,7 +312,7 @@ func TestRobots(t *testing.T) {
 		t.Error("the empty search page has noindex")
 	}
 
-	page := get(t, h, "/?q="+url.QueryEscape("house:brobnar")).Body.String()
+	page := get(t, h, "/?q="+url.QueryEscape("house:brobnar sort:name")).Body.String()
 	if !strings.Contains(page, meta) {
 		t.Error("a query page has no noindex")
 	}
@@ -415,11 +416,12 @@ func TestCompletionsHaveEnhanceAndHouseIcons(t *testing.T) {
 func TestPagesHaveAJPEGLinkPreview(t *testing.T) {
 	h := handler(t)
 
-	// The plain search page has the Cards preview of keyforge-ui. A search
+	// The plain search page has the preview of the card of the day. A search
 	// has a collage of its results.
 	home := get(t, h, "/").Body.String()
 	for _, want := range []string{
-		`<meta property="og:image" content="https://gallery.keyforge.cards/static/kfui/previews/gallery.jpg?v=`,
+		`<meta property="og:image" content="https://example.com/card/`,
+		`/og.jpg">`,
 		`<meta property="og:image:type" content="image/jpeg">`,
 		`<meta property="og:image:width" content="1200">`,
 		`<meta name="twitter:card" content="summary_large_image">`,
@@ -526,9 +528,10 @@ func TestSEO(t *testing.T) {
 	for target, want := range map[string]string{
 		"/":                                "https://gallery.keyforge.cards/",
 		"/card/troll-brobnar?utm_source=x": "https://gallery.keyforge.cards/card/troll-brobnar",
-		"/?q=h%3Adis&at=40&utm_source=x":   "https://gallery.keyforge.cards/?q=house%3Adis",
-		"/syntax?utm_source=x":             "https://gallery.keyforge.cards/syntax",
-		"/no-such-page":                    "",
+		"/?q=h%3Adis+sort%3Aname&at=40&utm_source=x": "https://gallery.keyforge.cards/?q=house%3Adis+sort%3Aname",
+		"/house/dis?at=40&utm_source=x":              "https://gallery.keyforge.cards/house/dis",
+		"/syntax?utm_source=x":                       "https://gallery.keyforge.cards/syntax",
+		"/no-such-page":                              "",
 	} {
 		if got := canonical(target); got != want {
 			t.Errorf("%s: canonical %q, want %q", target, got, want)
@@ -637,4 +640,37 @@ func testSource(t *testing.T) *catalog.Static {
 	}
 
 	return src
+}
+
+// TestDailyCard checks that a day has one card with an image, and that the
+// days do not all have the same card.
+func TestDailyCard(t *testing.T) {
+	ds, err := fixture.Dataset()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src, err := catalog.NewStatic(ds)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	e := src.Engine()
+	day := time.Date(2026, 12, 4, 15, 0, 0, 0, time.UTC)
+
+	a := dailyCard(e, day)
+	if a == nil || dailyCard(e, day.Add(time.Hour)) != a {
+		t.Fatalf("the card of a day is %v, not one card", a)
+	}
+
+	seen := map[string]bool{}
+	for i := range 10 {
+		if c := dailyCard(e, day.AddDate(0, 0, i)); c != nil {
+			seen[c.ID] = true
+		}
+	}
+
+	if len(seen) < 2 {
+		t.Errorf("10 days gave %d cards", len(seen))
+	}
 }

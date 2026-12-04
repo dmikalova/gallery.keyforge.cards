@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -10,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/dmikalova/mklv-ui/robots"
+
+	"github.com/dmikalova/keyforge-gallery/internal/search"
 )
 
 // TestBrowsePages checks that each browse page has the results of its
@@ -63,9 +66,21 @@ func TestBrowsePages(t *testing.T) {
 		}
 
 		// The page shows the same results as the search, with links to the
-		// card pages.
-		search := get(t, h, "/?q="+url.QueryEscape(tc.query)).Body.String()
-		if got, want := tiles(body), tiles(search); len(got) == 0 || !slices.Equal(got, want) {
+		// card pages. The search page of the query redirects to the browse
+		// page, so the export gives the results of the search.
+		var res exportResult
+		if err := json.Unmarshal(
+			get(t, h, "/api/cards?q="+url.QueryEscape(tc.query)).Body.Bytes(), &res,
+		); err != nil {
+			t.Fatal(err)
+		}
+
+		var want []string
+		for _, c := range res.Cards {
+			want = append(want, "/card/"+url.PathEscape(c.ID))
+		}
+
+		if got := tiles(body); len(got) == 0 || !slices.Equal(got, want) {
 			t.Errorf("%s: tiles %v, want %v", tc.path, got, want)
 		}
 	}
@@ -162,7 +177,14 @@ func TestBrowseLinks(t *testing.T) {
 	}
 
 	// A free query stays noindex.
-	if body := get(t, h, "/?q=house%3Adis").Body.String(); !strings.Contains(body, "noindex") {
+	if body := get(
+		t,
+		h,
+		"/?q=house%3Adis+sort%3Aname",
+	).Body.String(); !strings.Contains(
+		body,
+		"noindex",
+	) {
 		t.Error("a query page has no noindex")
 	}
 }
@@ -178,5 +200,84 @@ func TestSlugOf(t *testing.T) {
 		if got := slugOf(in); got != want {
 			t.Errorf("slugOf(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// TestSkippedValuesHaveNoPage checks that the reference type and the
+// anomaly and token creature rarities get no browse page, no alias, and
+// no sitemap entry.
+func TestSkippedValuesHaveNoPage(t *testing.T) {
+	e := testSource(t).Engine()
+	idx := newBrowseIndex(e)
+
+	for _, c := range []struct {
+		kind string
+		n    search.Count
+	}{
+		{kindType, search.Count{Value: "reference", Label: "Reference", N: 1, Term: "t:reference"}},
+		{kindRarity, search.Count{Value: "Anomaly", Label: "Anomaly", N: 1, Term: "r:Anomaly"}},
+		{kindRarity, search.Count{
+			Value: "Token Creature", Label: "Token Creature", N: 1, Term: `r:"Token Creature"`,
+		}},
+	} {
+		before := len(idx.pages)
+		idx.add(e, c.kind, c.n.Value, c.n)
+
+		if len(idx.pages) != before || idx.find(c.kind, c.n.Value) != nil {
+			t.Errorf("%s %s has a browse page", c.kind, c.n.Value)
+		}
+	}
+
+	h := handler(t)
+	sm := get(t, h, "/sitemap.xml").Body.String()
+
+	for _, path := range []string{"/type/reference", "/rarity/anomaly", "/rarity/tokencreature"} {
+		if w := get(t, h, path); w.Code != http.StatusNotFound {
+			t.Errorf("%s: status %d, want 404", path, w.Code)
+		}
+
+		if strings.Contains(sm, path+"<") {
+			t.Errorf("the sitemap has %s", path)
+		}
+	}
+}
+
+// TestSearchRedirectsToBrowsePage checks that a search whose query is the
+// query of a browse page redirects to it, with at= and card= only.
+func TestSearchRedirectsToBrowsePage(t *testing.T) {
+	h := handler(t)
+
+	for from, to := range map[string]string{
+		"/?q=house%3Adis":                    "/house/dis",
+		"/?q=h%3Adis":                        "/house/dis",
+		"/?q=House%3ADIS":                    "/house/dis",
+		"/?q=++h%3Adis++":                    "/house/dis",
+		"/?q=s%3AGR":                         "/set/grimreminders",
+		"/?q=set%3Agrimreminders":            "/set/grimreminders",
+		"/?q=t%3Acreature&utm_source=x":      "/type/creature",
+		"/?q=r%3Arare&at=40&utm_source=x":    "/rarity/rare?at=40",
+		"/?q=h%3Adis&card=charette-dis&p=0":  "/house/dis?card=charette-dis",
+		"/?q=h%3Adis&at=2&card=charette-dis": "/house/dis?at=2&card=charette-dis",
+	} {
+		w := get(t, h, from)
+		if w.Code != http.StatusMovedPermanently || w.Header().Get("Location") != to {
+			t.Errorf("%s: %d %q, want 301 %q", from, w.Code, w.Header().Get("Location"), to)
+		}
+	}
+
+	for _, target := range []string{
+		"/", "/?q=" + url.QueryEscape("h:dis t:creature"), "/?q=" + url.QueryEscape("-h:dis"),
+		"/?q=" + url.QueryEscape("h:dis sort:name"), "/?q=" + url.QueryEscape("h:dis or h:mars"),
+	} {
+		if w := get(t, h, target); w.Code != http.StatusOK {
+			t.Errorf("%s: status %d, want 200", target, w.Code)
+		}
+	}
+
+	// The live search puts the browse page URL and title in the address bar.
+	body := liveGet(t, "/results?op=commit", "h:dis")
+	if !strings.Contains(body, `"url":"/house/dis"`) ||
+		!strings.Contains(body, `"title":"Dis cards · KeyForge card gallery"`) {
+		t.Errorf("the live search has no browse page URL:\n%s", body)
 	}
 }
