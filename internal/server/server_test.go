@@ -415,9 +415,11 @@ func TestCompletionsHaveEnhanceAndHouseIcons(t *testing.T) {
 func TestPagesHaveAJPEGLinkPreview(t *testing.T) {
 	h := handler(t)
 
+	// The plain search page has the Cards preview of keyforge-ui. A search
+	// has a collage of its results.
 	home := get(t, h, "/").Body.String()
 	for _, want := range []string{
-		`<meta property="og:image" content="https://example.com/og.jpg?seed=42">`,
+		`<meta property="og:image" content="https://gallery.keyforge.cards/static/kfui/previews/gallery.jpg?v=`,
 		`<meta property="og:image:type" content="image/jpeg">`,
 		`<meta property="og:image:width" content="1200">`,
 		`<meta name="twitter:card" content="summary_large_image">`,
@@ -425,6 +427,14 @@ func TestPagesHaveAJPEGLinkPreview(t *testing.T) {
 		if !strings.Contains(home, want) {
 			t.Errorf("home page has no %s", want)
 		}
+	}
+
+	search := get(t, h, "/?q=troll").Body.String()
+	if want := `<meta property="og:image" content="https://example.com/og.jpg?q=troll&amp;seed=42">`; !strings.Contains(
+		search,
+		want,
+	) {
+		t.Errorf("search page has no %s", want)
 	}
 
 	card := get(t, h, "/card/troll-brobnar").Body.String()

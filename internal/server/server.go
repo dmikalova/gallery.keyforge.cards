@@ -160,7 +160,12 @@ func (s *Server) searchPage(w http.ResponseWriter, r *http.Request, c *card.Card
 		Complete: web.CompleteJSON(e.Completions()),
 		Feedback: s.feedback.Enabled(),
 		Example:  web.Example(s.seed()),
-		Collage:  siteURL(r) + "/og.jpg?" + collageParams(q, s.seed()),
+	}
+
+	// A search shows a collage of its results. The plain search page shows
+	// the Cards preview of keyforge-ui, the default of the frame.
+	if strings.TrimSpace(q) != "" {
+		v.Collage = siteURL(r) + "/og.jpg?" + collageParams(q, s.seed())
 	}
 
 	if c != nil {

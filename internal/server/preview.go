@@ -14,7 +14,7 @@ import (
 )
 
 // collageCards is the number of cards in the collage of a link preview.
-const collageCards = 7
+const collageCards = 5
 
 // cachePreview lets the browsers and the chat apps keep a preview image: the
 // same URL always gives the same image.
@@ -71,7 +71,12 @@ func (s *Server) collage(w http.ResponseWriter, r *http.Request) {
 	urls := pickImages(res.Items, seed, collageCards)
 	key := e.Version() + " " + strconv.FormatUint(seed, 10) + " " + canonical(e, q)
 
-	b, err := s.og.Collage(r.Context(), key, "KeyForge card gallery", urls)
+	subtitle := ""
+	if c := canonical(e, q); c != "" {
+		subtitle = "Search: " + c
+	}
+
+	b, err := s.og.Collage(r.Context(), key, subtitle, urls)
 	if err != nil {
 		s.log.Warn("draw a collage", "error", err)
 		http.Error(w, "no image", http.StatusInternalServerError)

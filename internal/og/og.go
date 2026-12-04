@@ -6,6 +6,7 @@ package og
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -19,12 +20,14 @@ import (
 	"sync"
 	"time"
 
+	kfui "github.com/dmikalova/keyforge-ui"
+	kfpreview "github.com/dmikalova/keyforge-ui/preview"
+	"github.com/dmikalova/mklv-ui/preview"
 	"golang.org/x/image/draw"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/gofont/gobold"
 	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/opentype"
-	"golang.org/x/image/math/f64"
 	"golang.org/x/image/math/fixed"
 	"golang.org/x/image/webp"
 	"golang.org/x/sync/semaphore"
@@ -57,10 +60,12 @@ type Renderer struct {
 	cards  *lru[image.Image]
 	drawn  *lru[[]byte]
 	faces  faces
+	// look is the Cards spec of keyforge-ui without cards, for the collage.
+	look preview.Spec
 }
 
 type faces struct {
-	title, head, body, small, badge font.Face
+	head, body, small, badge font.Face
 }
 
 // New returns a Renderer.
@@ -83,10 +88,6 @@ func New() (*Renderer, error) {
 	}
 
 	var fs faces
-	if fs.title, err = face(bold, 58); err != nil {
-		return nil, err
-	}
-
 	if fs.head, err = face(bold, 46); err != nil {
 		return nil, err
 	}
@@ -103,51 +104,62 @@ func New() (*Renderer, error) {
 		return nil, err
 	}
 
+	look, err := galleryLook()
+	if err != nil {
+		return nil, err
+	}
+
 	return &Renderer{
 		client: &http.Client{Timeout: 8 * time.Second},
 		fetch:  semaphore.NewWeighted(4),
 		cards:  newLRU[image.Image](96),
 		drawn:  newLRU[[]byte](48),
 		faces:  fs,
+		look:   look,
 	}, nil
 }
 
-// Collage returns the JPEG of a collage of the card images, with the title
-// under them. key names the result in the cache: the same key gives the same
-// image.
-func (r *Renderer) Collage(ctx context.Context, key, title string, urls []string) ([]byte, error) {
+// Collage returns the JPEG of a collage of the card images: the Cards
+// preview of keyforge-ui with these cards in its fan and the subtitle, drawn
+// by the mklv-ui preview package. A card image that does not load is left
+// out, so the image never shows missing art. key names the result in the
+// cache: the same key gives the same image.
+func (r *Renderer) Collage(
+	ctx context.Context,
+	key, subtitle string,
+	urls []string,
+) ([]byte, error) {
 	if b, ok := r.drawn.get("collage " + key); ok {
 		return b, nil
 	}
 
-	imgs := r.load(ctx, urls)
-	dst := canvas()
+	s := r.look
+	s.Subtitle = cmp.Or(subtitle, s.Subtitle)
+	s.Cards = nil
 
-	// The cards lie in a fan: the middle card upright and on top, the outer
-	// cards turned and lower.
-	n := len(imgs)
-	cardH := 400.0
-	for _, i := range fanOrder(n) {
-		img := imgs[i]
-		if img == nil {
-			continue
+	for _, img := range r.load(ctx, urls) {
+		if img != nil {
+			s.Cards = append(s.Cards, img)
 		}
-
-		t := 0.0
-		if n > 1 {
-			t = float64(i)/float64(n-1)*2 - 1
-		}
-
-		cx := Width/2 + t*470
-		cy := 300 + math.Abs(t)*55
-		drawCard(dst, img, cx, cy, cardH, t*14)
 	}
 
-	w := font.MeasureString(r.faces.title, title).Ceil()
-	shadowText(dst, r.faces.title, title, (Width-w)/2, Height-42, orange)
+	img, err := preview.Render(s, preview.OG)
+	if err != nil {
+		return nil, err
+	}
 
-	return r.store("collage "+key, dst)
+	b, err := preview.JPEG(img, collageLimit)
+	if err != nil {
+		return nil, err
+	}
+
+	r.drawn.put("collage "+key, b)
+
+	return b, nil
 }
+
+// collageLimit is the largest collage JPEG, in bytes.
+const collageLimit = 150 << 10
 
 // CardText is the text of a card preview.
 type CardText struct {
@@ -389,45 +401,9 @@ func mix(a, b color.RGBA, t float64) color.RGBA {
 	return color.RGBA{m(a.R, b.R), m(a.G, b.G), m(a.B, b.B), 0xff}
 }
 
-// drawCard draws a card image with its center at cx, cy, h pixels high,
-// turned by deg degrees.
-func drawCard(dst draw.Image, img image.Image, cx, cy, h, deg float64) {
-	b := img.Bounds()
-	s := h / float64(b.Dy())
-	a := deg * math.Pi / 180
-	sin, cos := math.Sin(a)*s, math.Cos(a)*s
-	w2, h2 := float64(b.Dx())/2, float64(b.Dy())/2
-	// The affine map from the source to the canvas: scale and turn about the
-	// center of the card, then move the center to cx, cy.
-	m := f64.Aff3{
-		cos, -sin, cx - cos*(w2+float64(b.Min.X)) + sin*(h2+float64(b.Min.Y)),
-		sin, cos, cy - sin*(w2+float64(b.Min.X)) - cos*(h2+float64(b.Min.Y)),
-	}
-	draw.CatmullRom.Transform(dst, m, img, b, draw.Over, nil)
-}
-
-// fanOrder returns the card indexes from the outside in, so the middle card
-// is drawn last, on top.
-func fanOrder(n int) []int {
-	out := make([]int, 0, n)
-	for lo, hi := 0, n-1; lo <= hi; lo, hi = lo+1, hi-1 {
-		out = append(out, lo)
-		if hi != lo {
-			out = append(out, hi)
-		}
-	}
-
-	return out
-}
-
 func drawText(dst draw.Image, f font.Face, s string, x, y int, c color.Color) {
 	d := font.Drawer{Dst: dst, Src: image.NewUniform(c), Face: f, Dot: fixed.P(x, y)}
 	d.DrawString(s)
-}
-
-func shadowText(dst draw.Image, f font.Face, s string, x, y int, c color.Color) {
-	drawText(dst, f, s, x+3, y+3, color.RGBA{0, 0, 0, 0xc0})
-	drawText(dst, f, s, x, y, c)
 }
 
 // wrap splits s into lines that fit in width pixels.
@@ -537,4 +513,18 @@ func (c *lru[V]) touch(k string) {
 	}
 
 	c.order = append(c.order, k)
+}
+
+// galleryLook returns the Cards spec of keyforge-ui without cards: the
+// fonts, the colors, the title and the host.
+func galleryLook() (preview.Spec, error) {
+	app, ok := kfui.AppByID(kfui.Gallery)
+	if !ok {
+		return preview.Spec{}, errors.New("og: no Cards app in keyforge-ui")
+	}
+
+	look := kfpreview.Looks[kfui.Gallery]
+	look.Cards = nil
+
+	return kfpreview.Spec(context.Background(), app, look, nil)
 }

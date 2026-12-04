@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/a-h/templ"
+	kfui "github.com/dmikalova/keyforge-ui"
 	"github.com/dmikalova/mklv-ui/layout"
 )
 
@@ -51,6 +52,8 @@ func frame(title, description string, v PageView, live bool) layout.Page {
 		}
 	case v.Collage != "":
 		p.OG = layout.OG{Image: v.Collage, ImageAlt: "KeyForge cards from the gallery"}
+	default:
+		p.OG = galleryOG
 	}
 
 	return p
@@ -137,3 +140,11 @@ func jsonLD() templ.Component {
 	// json.Marshal escapes <, > and &, so the text cannot end the script.
 	return templ.Raw(`<script type="application/ld+json">` + string(b) + `</script>`)
 }
+
+// galleryOG is the link preview of a page without its own: the Cards
+// preview of keyforge-ui, at its versioned URL.
+var galleryOG = func() layout.OG {
+	a, _ := kfui.AppByID(kfui.Gallery)
+
+	return a.OG()
+}()
