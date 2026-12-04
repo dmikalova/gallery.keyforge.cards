@@ -84,12 +84,12 @@
   // fromCard is set while a filter from the card view runs: it holds the
   // card view's scroll place.
   let fromCard = null;
-  // pressed is the card view filter button or the facet value of a long
-  // press: its click excludes the value.
+  // pressed is the card view filter button of a long press: its click
+  // excludes the value. The facets package has its own long press.
   let pressed = null;
   let pressTimer = 0;
   const longPress = 500;
-  const pressable = "#zoom .cv-filter, #zoom .set-filter, .facet a[data-term]";
+  const pressable = "#zoom .cv-filter, #zoom .set-filter";
 
   document.addEventListener("pointerdown", (e) => {
     const b = e.target.closest?.(pressable);
@@ -112,9 +112,11 @@
     if (e.target.closest?.(pressable)) e.preventDefault();
   });
 
-  // A facet value and a sort chip are links with role="button". Enter
-  // follows a link. Space presses a button, so Space clicks them too.
+  // A filter of the card view can be a link with role="button". Enter
+  // follows a link. Space presses a button, so Space clicks it too. The
+  // facets package does the same for the sidebar values.
   document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented) return;
     if (e.key !== " " || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const a = e.target.closest?.('a[role="button"]');
     if (!a) return;
@@ -320,14 +322,6 @@
       fromCard = { scroll: z?.querySelector(".zoom .mk-card")?.scrollTop || 0 };
       const u = new URLSearchParams({ op: "toggle", term, card: z?.dataset.card || "", p });
       return "/results?" + u;
-    },
-    // facetURL returns the live search URL for a facet value: its term,
-    // negated for an Alt-click or a long press.
-    facetURL(el, evt) {
-      const exclude = evt.altKey || pressed === el;
-      pressed = null;
-      const term = (exclude ? "-" : "") + el.dataset.term;
-      return "/results?" + new URLSearchParams({ op: "toggle", term });
     },
     // update puts a new query in the URL and the title. It drops the place
     // in the results (at=N) and closes the card view, because the results
@@ -761,96 +755,6 @@
     if (e.target.id === "q") setTimeout(closeAC, 150);
   });
 
-  // ---- The facet order -------------------------------------------------
-
-  // A click on a facet heading changes the order of its values: by name,
-  // by name backward, by count, by count backward, and the server order
-  // ("natural") for the facets that have one, such as the sets by release.
-  // The browser keeps the choice for each facet. The query does not hold
-  // it, because it does not change the results.
-  const sortKey = "kfsearch.facetsort";
-  const sortModes = ["alpha", "ralpha", "count", "rcount"];
-  const sortNames = {
-    natural: "default order",
-    alpha: "A to Z",
-    ralpha: "Z to A",
-    count: "most first",
-    rcount: "fewest first",
-  };
-  const loadSorts = () => {
-    try {
-      return JSON.parse(localStorage.getItem(sortKey) || "{}") || {};
-    } catch {
-      return {};
-    }
-  };
-  const saveSorts = (m) => {
-    try {
-      localStorage.setItem(sortKey, JSON.stringify(m));
-    } catch {
-      // Storage can be off. The order then lasts for this page only.
-    }
-  };
-  let sorts = loadSorts();
-
-  const modesOf = (sec) =>
-    sec.dataset.sort === "natural" ? ["natural", ...sortModes] : sortModes;
-  const modeOf = (sec) => {
-    const m = sorts[sec.dataset.facet];
-    return modesOf(sec).includes(m) ? m : sec.dataset.sort || "count";
-  };
-
-  const byMode = {
-    natural: (a, b) => a.o - b.o,
-    alpha: (a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }) || a.o - b.o,
-    ralpha: (a, b) => b.label.localeCompare(a.label, undefined, { numeric: true }) || a.o - b.o,
-    count: (a, b) => b.n - a.n || a.o - b.o,
-    rcount: (a, b) => a.n - b.n || a.o - b.o,
-  };
-
-  // sortFacet puts the values of one facet in its order. A long facet keeps
-  // as many values in view as before, and the rest in its "more" list. It
-  // moves nothing if the order is right, so the observer does not loop.
-  const sortFacet = (sec) => {
-    const mode = modeOf(sec);
-    const btn = sec.querySelector(".facet-sort");
-    if (btn) {
-      btn.dataset.mode = mode;
-      btn.setAttribute("aria-label", `${sec.dataset.facet}: ${sortNames[mode]}`);
-    }
-    const lists = [...sec.querySelectorAll("ul.bars")];
-    const items = lists.flatMap((ul) => [...ul.children]).map((li) => ({
-      li,
-      o: Number(li.dataset.o),
-      n: Number(li.dataset.n),
-      label: li.querySelector(".label")?.textContent.trim() || "",
-    }));
-    const sorted = [...items].sort(byMode[mode]).map((x) => x.li);
-    const now = items.map((x) => x.li);
-    if (sorted.every((li, i) => li === now[i])) return;
-    let at = 0;
-    for (const ul of lists) {
-      const n = ul.children.length;
-      ul.append(...sorted.slice(at, at + n));
-      at += n;
-    }
-  };
-  const sortFacets = () => {
-    for (const sec of document.querySelectorAll(".facet[data-facet]")) sortFacet(sec);
-  };
-
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest?.(".facet-sort");
-    if (!btn) return;
-    const sec = btn.closest(".facet");
-    const modes = modesOf(sec);
-    const next = modes[(modes.indexOf(modeOf(sec)) + 1) % modes.length];
-    sorts = { ...sorts, [sec.dataset.facet]: next };
-    if (next === sec.dataset.sort) delete sorts[sec.dataset.facet];
-    saveSorts(sorts);
-    sortFacet(sec);
-  });
-
   // ---- The header height ----------------------------------------------
 
   // The header of mklv-ui stays on the screen. ui.js keeps its height in
@@ -936,7 +840,6 @@
       history.pushState({ kfcard: true, depth: 1 }, "", withCard(id0));
     }
     setSize(current());
-    sortFacets();
     // A new query replaces the results and the slider in them. Set the new
     // slider to the current size.
     const main = document.querySelector("main");
@@ -946,7 +849,6 @@
       // the slider again after each change of the results.
       new MutationObserver(() => {
         if (document.getElementById("size")) setSize(current());
-        sortFacets();
       }).observe(main, { childList: true, subtree: true });
     }
     restorePlace();

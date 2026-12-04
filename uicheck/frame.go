@@ -301,7 +301,7 @@ func (c *checker) tileLinks() {
 	c.wait(300 * time.Millisecond)
 
 	sizes := c.eval(
-		`[document.querySelector('.facet-sort'), document.querySelector('.size input[type=range]')].map(e => e ? Math.round(e.getBoundingClientRect().height) : 0).join(',')`,
+		`[document.querySelector('.mk-facet-sort'), document.querySelector('.size input[type=range]')].map(e => e ? Math.round(e.getBoundingClientRect().height) : 0).join(',')`,
 	)
 	ok := true
 	for _, s := range strings.Split(sizes, ",") {

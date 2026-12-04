@@ -214,7 +214,7 @@ func (c *checker) pageRenders() {
 	c.search("")
 	n := c.eval(`String(document.querySelectorAll('.grid .tile').length)`)
 	c.expect("page shows tiles", n != "0" && n != "", n+" tiles")
-	f := c.eval(`String(document.querySelectorAll('.facet').length)`)
+	f := c.eval(`String(document.querySelectorAll('.mk-facet').length)`)
 	c.expect("page shows facets", f != "0", f+" facets")
 	c.shot("page")
 }
@@ -222,7 +222,7 @@ func (c *checker) pageRenders() {
 // marked returns "label=state" for each marked row of a facet.
 func (c *checker) marked(name string) string {
 	return c.eval(
-		`(() => { const sec = [...document.querySelectorAll('.facet')].find(s => s.querySelector('h2')?.innerText.trim().toLowerCase() === '` + name + `'); if (!sec) return 'none'; return [...sec.querySelectorAll('a.active, a.excluded')].map(a => a.querySelector('.label').innerText.trim() + '=' + (a.classList.contains('active') ? 'active' : 'excluded')).join('|') })()`,
+		`(() => { const sec = [...document.querySelectorAll('.mk-facet')].find(s => s.querySelector('h2')?.innerText.trim().toLowerCase() === '` + name + `'); if (!sec) return 'none'; return [...sec.querySelectorAll('a.active, a.excluded')].map(a => a.querySelector('.mk-facet-label').innerText.trim() + '=' + (a.classList.contains('active') ? 'active' : 'excluded')).join('|') })()`,
 	)
 }
 
@@ -237,14 +237,14 @@ func (c *checker) marks() {
 	m = c.marked("house")
 	c.expect("negated house is struck", m == "Dis=excluded", m)
 
-	c.click(".facet a.excluded")
+	c.click(".mk-facet a.excluded")
 	q := c.bar()
 	c.expect("click removes the exclusion", !strings.Contains(q, "dis"), q)
 
 	// An Alt-click on a facet value excludes it.
 	c.search("")
 	c.eval(
-		`(() => { document.querySelector('.facet a[data-term^="h:"]').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, altKey: true})); return '' })()`,
+		`(() => { document.querySelector('.mk-facet a[data-term^="h:"]').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, altKey: true})); return '' })()`,
 	)
 	c.wait(900 * time.Millisecond)
 	q = c.bar()
@@ -633,7 +633,7 @@ func (c *checker) count() int {
 // query does not filter on, or "".
 func (c *checker) facetRow(name string) (string, int) {
 	s := c.eval(
-		`(() => { const sec = [...document.querySelectorAll('.facet')].find(s => s.querySelector('h2')?.innerText.trim().toLowerCase() === '` + name + `'); if (!sec) return ''; const a = sec.querySelector('a:not(.active):not(.excluded)'); if (!a) return ''; a.setAttribute('data-check', '1'); return a.querySelector('.label').innerText.trim() + '|' + a.querySelector('.n').innerText.trim() })()`,
+		`(() => { const sec = [...document.querySelectorAll('.mk-facet')].find(s => s.querySelector('h2')?.innerText.trim().toLowerCase() === '` + name + `'); if (!sec) return ''; const a = sec.querySelector('a:not(.active):not(.excluded)'); if (!a) return ''; a.setAttribute('data-check', '1'); return a.querySelector('.mk-facet-label').innerText.trim() + '|' + a.querySelector('.mk-facet-n').innerText.trim() })()`,
 	)
 
 	label, n, ok := strings.Cut(s, "|")
@@ -671,7 +671,7 @@ func (c *checker) facetCountsMatch() {
 			// goes away when the new results are on the page.
 			before := c.eval(`location.search`)
 			c.eval(
-				`(() => { document.querySelector('.facet a[data-check="1"]').click(); return '' })()`,
+				`(() => { document.querySelector('.mk-facet a[data-check="1"]').click(); return '' })()`,
 			)
 			c.waitFor(
 				"results after a facet click",
@@ -693,7 +693,7 @@ func (c *checker) flagsAndChips() {
 	c.search("")
 
 	flags := c.eval(
-		`(() => { const sec = [...document.querySelectorAll('.facet')].find(s => s.querySelector('h2')?.innerText.trim().toLowerCase() === 'flags'); return sec ? [...sec.querySelectorAll('.label')].map(l => l.innerText.trim()).join('|') : '' })()`,
+		`(() => { const sec = [...document.querySelectorAll('.mk-facet')].find(s => s.querySelector('h2')?.innerText.trim().toLowerCase() === 'flags'); return sec ? [...sec.querySelectorAll('.mk-facet-label')].map(l => l.innerText.trim()).join('|') : '' })()`,
 	)
 	c.expect(
 		"flags facet shows flag names",
@@ -716,7 +716,7 @@ func (c *checker) flagsAndChips() {
 // remove mark, and its background, or "none".
 func (c *checker) activeRow(name string) string {
 	return c.eval(
-		`(() => { const sec = [...document.querySelectorAll('.facet')].find(s => s.querySelector('h2')?.innerText.trim().toLowerCase() === '` + name + `'); const a = sec?.querySelector('a.active'); if (!a) return 'none'; const bg = getComputedStyle(a).backgroundColor; return a.querySelector('.label').innerText.trim() + '|' + (a.querySelector('.x') ? 'x' : 'no-x') + '|' + (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' ? 'filled' : 'clear') })()`,
+		`(() => { const sec = [...document.querySelectorAll('.mk-facet')].find(s => s.querySelector('h2')?.innerText.trim().toLowerCase() === '` + name + `'); const a = sec?.querySelector('a.active'); if (!a) return 'none'; const bg = getComputedStyle(a).backgroundColor; return a.querySelector('.mk-facet-label').innerText.trim() + '|' + (a.querySelector('.x') ? 'x' : 'no-x') + '|' + (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' ? 'filled' : 'clear') })()`,
 	)
 }
 
@@ -734,7 +734,7 @@ func (c *checker) activeHighlight() {
 
 	c.search("")
 	label, _ := c.facetRow("flags")
-	c.jsClick(`.facet a[data-check="1"]`)
+	c.jsClick(`.mk-facet a[data-check="1"]`)
 	c.wait(1200 * time.Millisecond)
 	got = c.activeRow("flags")
 	c.expect("highlight after a click", strings.HasPrefix(got, label+"|no-x|filled"), got)
@@ -745,7 +745,7 @@ func (c *checker) activeHighlight() {
 func (c *checker) typeOrder() {
 	c.search("")
 	types := c.eval(
-		`(() => { const sec = [...document.querySelectorAll('.facet')].find(s => s.querySelector('h2')?.innerText.trim().toLowerCase() === 'type'); return sec ? [...sec.querySelectorAll('.label')].map(l => l.innerText.trim()).join('|') : '' })()`,
+		`(() => { const sec = [...document.querySelectorAll('.mk-facet')].find(s => s.querySelector('h2')?.innerText.trim().toLowerCase() === 'type'); return sec ? [...sec.querySelectorAll('.mk-facet-label')].map(l => l.innerText.trim()).join('|') : '' })()`,
 	)
 	c.expect("reference is the last type",
 		!strings.Contains(types, "Reference") || strings.HasSuffix(types, "Reference"), types)
@@ -828,15 +828,15 @@ func (c *checker) arrowSteps() {
 // its values, and that a reload keeps the order.
 func (c *checker) facetSort() {
 	c.search("")
-	head := `[...document.querySelectorAll('.facet')].find(s => s.dataset.facet === 'Type')`
+	head := `[...document.querySelectorAll('.mk-facet')].find(s => s.dataset.facet === 'Type')`
 	state := func() string {
 		return c.eval(
-			`(() => { const s = ` + head + `; return s.querySelector('.facet-sort').dataset.mode + ' ' + [...s.querySelectorAll('.bars .label')].map(l => l.innerText.trim()).join(',') })()`,
+			`(() => { const s = ` + head + `; return s.querySelector('.mk-facet-sort').dataset.mode + ' ' + [...s.querySelectorAll('.mk-facet-values .mk-facet-label')].map(l => l.innerText.trim()).join(',') })()`,
 		)
 	}
 	before := state()
-	c.jsClick(`.facet[data-facet="Type"] .facet-sort`)
-	c.jsClick(`.facet[data-facet="Type"] .facet-sort`)
+	c.jsClick(`.mk-facet[data-facet="Type"] .mk-facet-sort`)
+	c.jsClick(`.mk-facet[data-facet="Type"] .mk-facet-sort`)
 	after := state()
 	c.expect(
 		"a heading click sorts the values Z to A",
@@ -873,7 +873,7 @@ func (c *checker) errorFloats() {
 func (c *checker) sortPanel() {
 	c.search("")
 	chip := func(label string) string {
-		return `[...document.querySelectorAll('.sort-panel a')].find(a => a.querySelector('.label').innerText.trim() === '` + label + `')`
+		return `[...document.querySelectorAll('.mk-facet[data-facet=Sort] a')].find(a => a.querySelector('.mk-facet-label').innerText.trim() === '` + label + `')`
 	}
 	click := func(label string) {
 		c.eval(`(() => { ` + chip(label) + `.click(); return '' })()`)
@@ -883,11 +883,13 @@ func (c *checker) sortPanel() {
 	first := c.bar()
 	click("Power")
 	second := c.bar()
-	mode := c.eval(`document.querySelector(".sort-panel a.active .sort-ico")?.dataset.mode || ""`)
+	mode := c.eval(
+		`document.querySelector(".mk-facet[data-facet=Sort] a.active .mk-facet-mode")?.dataset.mode || ""`,
+	)
 	click("Rarity")
 	third := c.bar()
 	place := c.eval(
-		`[...document.querySelectorAll(".sort-panel a")].filter(a => a.querySelector(".sort-place")).map(a => a.querySelector(".label").innerText + a.querySelector(".sort-place").innerText).sort().join(",")`,
+		`[...document.querySelectorAll(".mk-facet[data-facet=Sort] a")].filter(a => a.querySelector(".mk-facet-place")).map(a => a.querySelector(".mk-facet-label").innerText + a.querySelector(".mk-facet-place").innerText).sort().join(",")`,
 	)
 	click("Power")
 	fourth := c.bar()
@@ -955,7 +957,7 @@ func (c *checker) phoneFacets() {
 	for _, path := range []string{"/", "/house/dis"} {
 		c.open(path)
 		cut := c.eval(
-			`[...document.querySelectorAll('.facet-list .facet a')].filter(a => ` +
+			`[...document.querySelectorAll('.mk-facets-strip .mk-facet a')].filter(a => ` +
 				`[...a.children].some(e => e.getBoundingClientRect().right > ` +
 				`a.getBoundingClientRect().right + 1)).map(a => a.textContent.trim()).join('|')`,
 		)

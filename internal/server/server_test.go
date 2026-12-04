@@ -164,7 +164,7 @@ func TestSyntaxAndHealth(t *testing.T) {
 	// The card count and the size slider are at the top of the side panel.
 	if f, s := strings.Index(
 		page,
-		`class="facets"`,
+		`class="mk-facets facets"`,
 	), strings.Index(
 		page,
 		`class="summary"`,
@@ -395,7 +395,7 @@ func TestSortChipsBuildTheList(t *testing.T) {
 		web.SearchURL("sort:power"),
 		// Name is not in the list: a click adds it at the end.
 		web.SearchURL("sort:power,-rarity,name"),
-		`class="sort-place"`,
+		`class="mk-facet-place"`,
 	} {
 		if !strings.Contains(body, strings.ReplaceAll(want, "&", "&amp;")) {
 			t.Errorf("page has no %s", want)

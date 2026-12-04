@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/a-h/templ"
 	"github.com/dmikalova/keyforge-data/card"
 	"github.com/dmikalova/keyforge-data/derive"
 
@@ -692,10 +691,6 @@ func plural(n int, one, many string) string {
 	return many
 }
 
-func barStyle(percent int) templ.SafeCSS {
-	return templ.SafeCSS("width:" + strconv.Itoa(percent) + "%")
-}
-
 // QueryEscape escapes a query for a URL.
 func QueryEscape(q string) string {
 	return url.QueryEscape(q)
@@ -894,10 +889,6 @@ func ArtistTerm(name string) string {
 // script builds the URL: the term (negated for an Alt-click or a long
 // press), the open card, and its shown printing.
 const filterAction = "@get(window.kfsearch.filterURL(el, evt))"
-
-// facetAction is the Datastar action of a facet value. The script builds
-// the URL: the term, negated for an Alt-click or a long press.
-const facetAction = "@get(window.kfsearch.facetURL(el, evt))"
 
 // filterTitle is the tooltip of a card view filter button.
 func filterTitle(f Field) string {

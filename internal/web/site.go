@@ -10,6 +10,7 @@ import (
 	"github.com/a-h/templ"
 	kfui "github.com/dmikalova/keyforge-ui"
 	"github.com/dmikalova/mklv-ui/assets"
+	"github.com/dmikalova/mklv-ui/facets"
 	"github.com/dmikalova/mklv-ui/layout"
 	"github.com/dmikalova/mklv-ui/robots"
 )
@@ -72,8 +73,8 @@ var Site = func() *layout.Site {
 		Manifest:       "/manifest.webmanifest",
 		AppleTouchIcon: "img/apple-touch-icon.png",
 		AppTitle:       "KF Gallery",
-		Styles:         []string{assets.PeekCSS, "css/app.css"},
-		Scripts:        []string{assets.Peek, "js/text.js", "js/search.js"},
+		Styles:         []string{assets.PeekCSS, facets.CSS, "css/app.css"},
+		Scripts:        []string{assets.Peek, facets.JS, "js/text.js", "js/search.js"},
 		Datastar:       true,
 	})
 	if err != nil {

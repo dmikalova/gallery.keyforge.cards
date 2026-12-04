@@ -3,6 +3,7 @@ package web
 import (
 	"strconv"
 
+	"github.com/dmikalova/mklv-ui/facets"
 	"github.com/dmikalova/mklv-ui/peek"
 )
 
@@ -53,29 +54,7 @@ templ ResultsView(r Results) {
 				</header>
 			}
 			<div class="layout">
-				<aside class="facets">
-					<div class="summary">
-						<p class="count">
-							<strong>{ commas(r.Count) }</strong>
-							if r.Total > r.Count {
-								of { commas(r.Total) }
-							}
-							{ plural(max(r.Count, r.Total), "card", "cards") }
-						</p>
-						<label class="size">
-							Size
-							<input id="size" type="range" min={ itoa(SizeMin) } max={ itoa(SizeMax) } step={ itoa(SizeStep) } value={ itoa(SizeDefault) } aria-label="Card size"/>
-						</label>
-					</div>
-					<div class="facet-list">
-						if len(r.Sort) > 0 {
-							@sortPanel(r.Sort)
-						}
-						for _, g := range r.Facets {
-							@facetGroup(g)
-						}
-					</div>
-				</aside>
+				@facets.View(sidebar(r, summary(r)))
 				<section class="results">
 					<div id="grid" class="grid">
 						@Tiles(r.Tiles)
@@ -85,58 +64,6 @@ templ ResultsView(r Results) {
 			</div>
 		}
 	</div>
-}
-
-templ facetGroup(g FacetGroup) {
-	<section class="facet" data-facet={ g.Name } data-sort={ g.Sort }>
-		<h2>
-			<button type="button" class="facet-sort" title="Sort the values: click to change the order">
-				@icon(g.Icon)
-				{ g.Name }
-			</button>
-		</h2>
-		<ul class="bars">
-			for _, c := range g.Counts {
-				@facetLink(c)
-			}
-		</ul>
-		if len(g.More) > 0 {
-			<details class="more">
-				<summary>{ strconv.Itoa(len(g.More)) } more</summary>
-				<ul class="bars">
-					for _, c := range g.More {
-						@facetLink(c)
-					}
-				</ul>
-			</details>
-		}
-	</section>
-}
-
-// facetLink is one facet value. It is a link, so a crawler and a page without
-// scripts reach the search. With scripts a click toggles the term, so the link
-// is a toggle button (role and aria-pressed). search.js gives it the Space
-// key of a button.
-templ facetLink(c FacetLink) {
-	<li data-o={ itoa(c.Order) } data-n={ itoa(c.N) }>
-		<a
-			href={ templ.SafeURL(c.URL) }
-			rel="nofollow"
-			role="button"
-			class={ templ.KV("active", c.Active), templ.KV("excluded", c.Excluded) }
-			aria-pressed={ strconv.FormatBool(c.Active || c.Excluded) }
-			title={ toggleTitle(c) }
-			data-term={ c.Term }
-			data-on:click__prevent={ facetAction }
-		>
-			<span class="bar" style={ barStyle(c.Percent) }></span>
-			<span class="label">
-				@icon(c.Icon)
-				{ c.Label }
-			</span>
-			<span class="n">{ strconv.Itoa(c.N) }</span>
-		</a>
-	</li>
 }
 
 // Tiles is a run of result tiles. A batch appends it to the grid. Each
@@ -512,40 +439,6 @@ templ allSetsIcon() {
 	</svg>
 }
 
-// sortPanel is the sort panel at the top of the sidebar, like a facet: one
-// chip for each sort key. The chips build the sort list (SortLink). A chip
-// in the list shows its place and its order icon. Each chip is a link with
-// role="button", as facetLink.
-templ sortPanel(rows []SortLink) {
-	<section class="facet sort-panel">
-		<h2>Sort</h2>
-		<ul class="bars">
-			for _, s := range rows {
-				<li>
-					<a
-						href={ templ.SafeURL(s.URL) }
-						rel="nofollow"
-						role="button"
-						class={ templ.KV("active", s.Active) }
-						aria-pressed={ strconv.FormatBool(s.Active) }
-						data-on:click__prevent={ action("sort", "value", s.Value) }
-					>
-						<span class="label">{ s.Label }</span>
-						if s.Place > 0 {
-							<span class="sort-place" aria-label={ "sort key " + itoa(s.Place) }>{ itoa(s.Place) }</span>
-						}
-						if s.Active {
-							<span class="sort-ico" data-mode={ s.Mode } aria-hidden="true"></span>
-						}
-					</a>
-				</li>
-			}
-		</ul>
-	</section>
-}
-
-// setFilter is the filter button of a set row. A set with a browse page is
-// a link to it, and a click still toggles the set term.
 templ setFilter(f Field) {
 	if f.Href != "" {
 		<a
@@ -580,4 +473,21 @@ templ funnelIcon() {
 	<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
 		<path d="M3 4h18l-7 8v6l-4 2v-8z"></path>
 	</svg>
+}
+
+// summary is the head of the sidebar: the card count and the size slider.
+templ summary(r Results) {
+	<div class="summary">
+		<p class="count">
+			<strong>{ commas(r.Count) }</strong>
+			if r.Total > r.Count {
+				of { commas(r.Total) }
+			}
+			{ plural(max(r.Count, r.Total), "card", "cards") }
+		</p>
+		<label class="size">
+			Size
+			<input id="size" type="range" min={ itoa(SizeMin) } max={ itoa(SizeMax) } step={ itoa(SizeStep) } value={ itoa(SizeDefault) } aria-label="Card size"/>
+		</label>
+	</div>
 }
