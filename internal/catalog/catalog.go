@@ -14,13 +14,17 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/dmikalova/keyforge-data/card"
 
+	"github.com/dmikalova/keyforge-gallery/internal/locale"
 	"github.com/dmikalova/keyforge-gallery/internal/search"
 )
 
@@ -30,11 +34,14 @@ type Source interface {
 	Engine() *search.Engine
 	// Missing reports whether the dataset is not published yet.
 	Missing() bool
+	// Locales returns the current card translations. It is never nil.
+	Locales() *locale.Catalog
 }
 
 // Static is a Source with one engine.
 type Static struct {
-	engine *search.Engine
+	engine  *search.Engine
+	locales *locale.Catalog
 }
 
 // NewStatic returns a Source of the dataset.
@@ -44,7 +51,7 @@ func NewStatic(ds *card.Dataset) (*Static, error) {
 		return nil, err
 	}
 
-	return &Static{engine: e}, nil
+	return &Static{engine: e, locales: locale.New(nil)}, nil
 }
 
 // Engine returns the engine.
@@ -52,6 +59,18 @@ func (s *Static) Engine() *search.Engine { return s.engine }
 
 // Missing returns false.
 func (*Static) Missing() bool { return false }
+
+// Locales returns the translations: English only, or the catalog of
+// WithLocales.
+func (s *Static) Locales() *locale.Catalog { return s.locales }
+
+// WithLocales sets the translations of the source.
+func (s *Static) WithLocales(c *locale.Catalog) *Static {
+	s.locales = c
+	s.engine.SetLocal(c.Local())
+
+	return s
+}
 
 // ImageURL returns the absolute URL of an image path. It returns an empty
 // string for an empty path.
@@ -82,6 +101,10 @@ type Loader struct {
 	mu      sync.Mutex
 	// version is the version of the loaded dataset.
 	version string
+
+	locales atomic.Pointer[locale.Catalog]
+	// localized are the loaded language files by Master Vault code.
+	localized map[string]*card.Localized
 }
 
 // NewLoader returns a Loader of the URL with an empty engine. Call Refresh
@@ -103,8 +126,14 @@ func NewLoader(url string, log *slog.Logger) (*Loader, error) {
 		Interval: DefaultInterval,
 	}
 	l.engine.Store(empty)
+	l.locales.Store(locale.New(nil))
 
 	return l, nil
+}
+
+// Locales returns the last good translations.
+func (l *Loader) Locales() *locale.Catalog {
+	return l.locales.Load()
 }
 
 // Engine returns the engine of the last good dataset.
@@ -136,16 +165,98 @@ func (l *Loader) Refresh(ctx context.Context) error {
 		return errors.New("catalog: the dataset pointer has no version")
 	}
 
-	if latest.Version == l.version {
+	if latest.Version != l.version {
+		var ds card.Dataset
+		if err := l.getJSON(ctx, latest.URL, maxDataset, &ds); err != nil {
+			return fmt.Errorf("the dataset %s: %w", latest.Version, err)
+		}
+
+		if err := l.store(&ds); err != nil {
+			return err
+		}
+	}
+
+	// The translations are extra: an error keeps the last good ones and
+	// does not fail the refresh.
+	if err := l.refreshLocales(ctx); err != nil && ctx.Err() == nil {
+		l.Log.Warn("refresh the translations", "error", err)
+	}
+
+	return nil
+}
+
+// maxLocalized is the largest language file that the loader reads.
+const maxLocalized = 64 << 20
+
+// localesURL returns the URL of the list of the languages (card.LocalesPath)
+// next to the dataset pointer, or "" if the pointer URL does not end with
+// card.LatestPath.
+func (l *Loader) localesURL() string {
+	base, ok := strings.CutSuffix(l.URL, card.LatestPath)
+	if !ok {
+		return ""
+	}
+
+	return base + card.LocalesPath
+}
+
+// refreshLocales reads the list of the languages, and each language file
+// whose version changed. A language that is not in the list goes away.
+func (l *Loader) refreshLocales(ctx context.Context) error {
+	u := l.localesURL()
+	if u == "" {
 		return nil
 	}
 
-	var ds card.Dataset
-	if err := l.getJSON(ctx, latest.URL, maxDataset, &ds); err != nil {
-		return fmt.Errorf("the dataset %s: %w", latest.Version, err)
+	var entries map[string]card.LocaleEntry
+	if err := l.getJSON(ctx, u, maxPointer, &entries); err != nil {
+		return fmt.Errorf("the languages: %w", err)
 	}
 
-	return l.store(&ds)
+	files := make(map[string]*card.Localized, len(entries))
+	changed := len(entries) != len(l.localized)
+
+	for code, e := range entries {
+		if old := l.localized[code]; old != nil && old.Version == e.Version {
+			files[code] = old
+
+			continue
+		}
+
+		var f card.Localized
+		if err := l.getJSON(ctx, e.URL, maxLocalized, &f); err != nil {
+			l.Log.Warn("read a language", "locale", code, "error", err)
+
+			if old := l.localized[code]; old != nil {
+				files[code] = old
+			}
+
+			continue
+		}
+
+		if f.Locale == "" {
+			f.Locale = code
+		}
+
+		// The entry names the version that the next refresh compares.
+		if f.Version == "" {
+			f.Version = e.Version
+		}
+
+		files[code] = &f
+		changed = true
+
+		l.Log.Info("language loaded", "locale", code, "version", f.Version,
+			"translated", f.Translated, "cards", f.Cards)
+	}
+
+	if changed {
+		l.localized = files
+		l.locales.Store(locale.New(slices.Collect(maps.Values(files))))
+		l.Engine().SetLocal(l.Locales().Local())
+	}
+
+	return nil
 }
 
 // maxPointer is the largest pointer file that the loader reads.
@@ -187,6 +298,7 @@ func (l *Loader) store(ds *card.Dataset) error {
 		return fmt.Errorf("index the dataset: %w", err)
 	}
 
+	e.SetLocal(l.Locales().Local())
 	l.engine.Store(e)
 	l.missing.Store(false)
 	l.version = ds.Version

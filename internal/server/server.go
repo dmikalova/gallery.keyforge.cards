@@ -26,6 +26,7 @@ import (
 	"github.com/starfederation/datastar-go/datastar"
 
 	"github.com/dmikalova/keyforge-gallery/internal/catalog"
+	"github.com/dmikalova/keyforge-gallery/internal/locale"
 	"github.com/dmikalova/keyforge-gallery/internal/og"
 	"github.com/dmikalova/keyforge-gallery/internal/search"
 	"github.com/dmikalova/keyforge-gallery/internal/web"
@@ -195,8 +196,10 @@ func (s *Server) peek(w http.ResponseWriter, r *http.Request) {
 		sections = kfui.ParseSections(v)
 	}
 
-	shown := defaultPrint(c)
+	t := s.peekText(w, r)
+	shown := localPrint(c, defaultPrint(c), t)
 	cv := web.NewCardView(c, shown, e.Labels(), s.setNames, e.Card)
+	cv.Localize(c, t, e.Card)
 
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
@@ -220,8 +223,10 @@ func (s *Server) searchPage(w http.ResponseWriter, r *http.Request, c *card.Card
 func (s *Server) queryPage(
 	w http.ResponseWriter, r *http.Request, q string, c *card.Card, bp *browsePage,
 ) {
+	lg, t := s.language(w, r)
 	e := s.src.Engine()
 	v := web.PageView{
+		Lang: lg,
 		// The bar shows the query in canonical form.
 		Query:    canonical(e, q),
 		Missing:  s.src.Missing(),
@@ -241,7 +246,7 @@ func (s *Server) queryPage(
 	}
 
 	if c != nil {
-		cv := s.markedCard(c, defaultPrint(c), q)
+		cv := s.markedCard(c, localPrint(c, defaultPrint(c), t), q, t)
 		meta := web.CardMeta(cv, c)
 		// The preview is a JPEG of the card and its text: not every link
 		// preview reads the webp card image.
@@ -252,14 +257,14 @@ func (s *Server) queryPage(
 
 	at, _ := strconv.Atoi(r.URL.Query().Get("at"))
 
-	res, err := e.Search(q)
+	res, err := e.SearchPrefer(q, prefer(t))
 	if errors.Is(err, search.ErrNoSeed) {
 		http.Redirect(w, r, web.SearchURL(search.WithSeed(q, s.seed())), http.StatusSeeOther)
 
 		return
 	}
 
-	v.Results = s.results(q, res, err, at)
+	v.Results = s.results(q, res, err, at, t)
 	if bp != nil && err == nil {
 		v.Landing = landing(bp, res)
 	}
@@ -269,19 +274,23 @@ func (s *Server) queryPage(
 
 // results makes the results part of the page: the error, or the count, the
 // facets, and the tiles up to the place at.
-func (s *Server) results(q string, res *search.Result, err error, at int) web.Results {
+func (s *Server) results(
+	q string, res *search.Result, err error, at int, t locale.Text,
+) web.Results {
 	if err != nil {
 		return web.Results{Err: errorView(q, err)}
 	}
 
 	first := res.Items[:web.FirstCount(at, len(res.Items))]
+	tiles := web.NewTiles(first, 0)
+	web.LocalizeTiles(tiles, t, s.src.Engine().Card)
 
 	return web.Results{
 		Count:  len(res.Items),
 		Total:  res.Total,
 		Facets: web.NewFacets(s.src.Engine(), q, res.Facets),
 		Sort:   web.NewSortLinks(s.src.Engine(), q),
-		Tiles:  web.NewTiles(first, 0),
+		Tiles:  tiles,
 		Next:   web.BatchURL(q, len(first), len(res.Items)),
 	}
 }
@@ -309,6 +318,7 @@ func errorView(q string, err error) *web.ErrorView {
 // and replaces the sentinel.
 func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
 	q := queryOf(r)
+	_, t := s.language(w, r)
 
 	offset, err := strconv.Atoi(r.URL.Query().Get("offset"))
 	if err != nil || offset < 0 {
@@ -317,7 +327,7 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := s.src.Engine().Search(q)
+	res, err := s.src.Engine().SearchPrefer(q, prefer(t))
 	if err != nil {
 		http.Error(w, "bad query", http.StatusBadRequest)
 
@@ -326,10 +336,12 @@ func (s *Server) batch(w http.ResponseWriter, r *http.Request) {
 
 	offset = min(offset, len(res.Items))
 	end := min(offset+web.BatchSize, len(res.Items))
+	tiles := web.NewTiles(res.Items[offset:end], offset)
+	web.LocalizeTiles(tiles, t, s.src.Engine().Card)
 
 	sse := datastar.NewSSE(w, r)
 	if err := sse.PatchElementTempl(
-		web.Tiles(web.NewTiles(res.Items[offset:end], offset)),
+		web.Tiles(tiles),
 		datastar.WithSelectorID("grid"),
 		datastar.WithModeAppend(),
 	); err != nil {

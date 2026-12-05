@@ -43,7 +43,7 @@ func zoomView(v CardView, h1 bool) peek.View {
 func PeekCard(c *card.Card, shown int, cv CardView) kfui.Card {
 	k := kfui.Card{
 		ID:     c.ID,
-		Title:  c.Title,
+		Title:  cv.Title,
 		House:  cv.House.Value,
 		Type:   cv.Type.Value,
 		Traits: c.Traits,
@@ -73,6 +73,18 @@ func PeekCard(c *card.Card, shown int, cv CardView) kfui.Card {
 		if p.Text != "" {
 			k.Text = p.Text
 		}
+	}
+
+	if cv.LocalText != "" {
+		k.Text = cv.LocalText
+	}
+
+	if cv.LocalFlavor != "" {
+		k.Flavor = cv.LocalFlavor
+	}
+
+	if cv.LocalTraits != nil {
+		k.Traits = cv.LocalTraits
 	}
 
 	return k

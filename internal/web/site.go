@@ -54,6 +54,8 @@ var Site = func() *layout.Site {
 			kfui.CreditDatastar,
 		},
 		Storage: storage,
+		// The server sets the languages of each request (Lang).
+		Languages: true,
 		// WithFeedback turns the form off when the server has no webhook.
 		Feedback: true,
 		Help: layout.Help{

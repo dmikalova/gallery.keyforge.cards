@@ -13,6 +13,7 @@ import (
 	"github.com/dmikalova/keyforge-data/card"
 
 	"github.com/dmikalova/keyforge-gallery/internal/catalog"
+	"github.com/dmikalova/keyforge-gallery/internal/locale"
 	"github.com/dmikalova/keyforge-gallery/internal/og"
 	"github.com/dmikalova/keyforge-gallery/internal/search"
 	"github.com/dmikalova/keyforge-gallery/internal/web"
@@ -124,7 +125,7 @@ func (s *Server) cardImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cv := s.markedCard(c, defaultPrint(c), "")
+	cv := s.markedCard(c, defaultPrint(c), "", locale.Text{})
 	meta := web.CardMeta(cv, c)
 	_, body, _ := strings.Cut(meta.Description, "\n")
 

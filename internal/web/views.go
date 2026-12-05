@@ -140,6 +140,9 @@ type PageView struct {
 	// Path is the canonical path of a page that is not the search page,
 	// such as "/syntax".
 	Path string
+	// Lang is the language of the page. The zero Lang is English without
+	// the Language dialog.
+	Lang Lang
 }
 
 // Signals returns the Datastar signals of the page: the query text.
@@ -328,6 +331,14 @@ type CardView struct {
 	Related []RelatedView
 	// Print is the index of the shown printing.
 	Print int
+	// LocalText is the translated card text of the shown printing, for the
+	// link preview, or "" for English.
+	LocalText string
+	// LocalFlavor is the translated flavor text of the shown printing, or
+	// "" for English.
+	LocalFlavor string
+	// LocalTraits are the translated traits of the card, or nil.
+	LocalTraits []string
 }
 
 // Field is one labeled value. In the card view, a click on a value with a
@@ -928,7 +939,12 @@ func CardMeta(v CardView, c *card.Card) PageMeta {
 
 	lines := []string{strings.Join(head, " · ")}
 
-	for line := range strings.SplitSeq(search.PlainText(c.Text), "\n") {
+	text := search.PlainText(c.Text)
+	if v.LocalText != "" {
+		text = v.LocalText
+	}
+
+	for line := range strings.SplitSeq(text, "\n") {
 		if line = strings.TrimSpace(line); line != "" {
 			lines = append(lines, line)
 		}
@@ -939,7 +955,7 @@ func CardMeta(v CardView, c *card.Card) PageMeta {
 	}
 
 	return PageMeta{
-		Title:       c.Title,
+		Title:       v.Title,
 		Description: strings.Join(lines, "\n"),
 		Image:       v.Current().Image,
 		Path:        CardPageURL(c.ID),

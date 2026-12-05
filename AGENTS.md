@@ -23,6 +23,7 @@ screenshots go to `tmp/ui`.
 | `cmd/search`       | The Cloud Run entrypoint: start the dataset loader, serve    |
 | `internal/catalog` | The dataset loader (`data/latest.json` pointer), image URLs  |
 | `internal/fixture` | The hand-written dataset for local work and tests            |
+| `internal/locale`  | The card translations of each language, English fallback     |
 | `internal/search`  | The query fields, the default printing, the sort, the facets |
 | `internal/server`  | The routes: page, card page, batch, random, syntax, JSON     |
 | `internal/web`     | templ pages, view models, and the embedded static files      |

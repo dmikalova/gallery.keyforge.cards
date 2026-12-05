@@ -9,7 +9,7 @@ import (
 // the keyforge.cards header and dialogs. live is true on the search page:
 // the search bar then updates the results as the user types.
 templ page(title, description string, v PageView, live bool) {
-	@layout.Shell(WithFeedback(v.Feedback), frame(title, description, v, live)) {
+	@layout.Shell(pageSite(v), frame(title, description, v, live)) {
 		{ children... }
 	}
 }

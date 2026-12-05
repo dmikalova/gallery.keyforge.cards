@@ -108,12 +108,16 @@ func (e *Engine) fields(cards []card.Card) []query.Field[*Entry] {
 		{
 			Name: "name", Alias: "n", Kind: query.KindName, Bare: true,
 			Strings: func(en *Entry) []string {
-				return append([]string{en.Card.Title}, en.Card.Aliases...)
+				out := append([]string{en.Card.Title}, en.Card.Aliases...)
+
+				return append(out, e.localTitles(en.Card.ID)...)
 			},
 		},
 		{
 			Name: "text", Alias: "x", Kind: query.KindText, Bare: true,
-			Strings: func(en *Entry) []string { return []string{searchText(en.Card.Text)} },
+			Strings: func(en *Entry) []string {
+				return append([]string{searchText(en.Card.Text)}, e.localTexts(en.Card.ID)...)
+			},
 		},
 		{
 			Name: "flavor", Alias: "fl", Kind: query.KindText, Bare: true,

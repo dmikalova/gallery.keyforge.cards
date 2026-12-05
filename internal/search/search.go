@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/dmikalova/keyforge-data/card"
@@ -70,6 +71,9 @@ type Engine struct {
 	flagTests []query.Flag[*Entry]
 	// entryOf is the entry with all the printings of each card.
 	entryOf map[*card.Card]*Entry
+	// local are the titles and the texts of the cards in the other
+	// languages (SetLocal).
+	local atomic.Pointer[Local]
 }
 
 // New returns an engine for the dataset. The engine keeps the dataset.
@@ -169,6 +173,18 @@ func (e *Engine) Parse(src string) (*query.Query, error) {
 
 // Search parses and runs a query. A parse error is a *query.Error.
 func (e *Engine) Search(src string) (*Result, error) {
+	return e.SearchPrefer(src, nil)
+}
+
+// Prefer reports whether a tile shows a printing of a card before the
+// other printings, such as a printing with an image in the language of the
+// reader. Nil prefers none.
+type Prefer func(c *card.Card, p *card.Printing) bool
+
+// SearchPrefer is Search with a preferred printing. Of the printings that
+// the query selects, a tile shows the best preferred printing, if one is
+// preferred. The query still decides which printings a tile can show.
+func (e *Engine) SearchPrefer(src string, prefer Prefer) (*Result, error) {
 	q, err := e.Parse(src)
 	if err != nil {
 		return nil, err
@@ -185,7 +201,7 @@ func (e *Engine) Search(src string) (*Result, error) {
 			continue
 		}
 
-		items = append(items, e.shown(en.Card, show, prints)...)
+		items = append(items, e.shown(en.Card, show, prints, prefer)...)
 	}
 
 	if err := e.sortItems(q, items); err != nil {
@@ -210,8 +226,8 @@ func (e *Engine) Search(src string) (*Result, error) {
 // printings that the first test of show selects that selects any; if no
 // test selects a printing, every printing is a candidate. With prints, each candidate is a result. Otherwise the
 // result is the best candidate: the newest set, and a printing that is not
-// an anomaly before one that is.
-func (e *Engine) shown(c *card.Card, show []func(*Entry) bool, prints bool) []Item {
+// an anomaly before one that is. A preferred printing comes first.
+func (e *Engine) shown(c *card.Card, show []func(*Entry) bool, prints bool, prefer Prefer) []Item {
 	all := e.prints[c]
 
 	var picked []*Entry
@@ -243,7 +259,7 @@ func (e *Engine) shown(c *card.Card, show []func(*Entry) bool, prints bool) []It
 
 	best := picked[0]
 	for _, p := range picked[1:] {
-		if e.better(p.Printings[0], best.Printings[0]) {
+		if e.preferred(c, p.Printings[0], best.Printings[0], prefer) {
 			best = p
 		}
 	}
@@ -260,6 +276,18 @@ func (e *Engine) item(c *card.Card, p *card.Printing) Item {
 	}
 
 	return Item{Card: c, Printing: p, Set: s, SetIndex: i}
+}
+
+// preferred reports whether a is a better printing of c than b: a
+// preferred printing first, then the better default printing.
+func (e *Engine) preferred(c *card.Card, a, b *card.Printing, prefer Prefer) bool {
+	if prefer != nil {
+		if pa, pb := prefer(c, a), prefer(c, b); pa != pb {
+			return pa
+		}
+	}
+
+	return e.better(a, b)
 }
 
 // better reports whether a is a better default printing than b: a printing

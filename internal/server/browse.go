@@ -197,7 +197,12 @@ func (s *Server) browseHandler(kind string) http.HandlerFunc {
 		}
 
 		if p.slug != slug {
-			http.Redirect(w, r, p.path(), http.StatusMovedPermanently)
+			to := p.path()
+			if l := r.URL.Query().Get("lang"); l != "" {
+				to += "?lang=" + url.QueryEscape(l)
+			}
+
+			http.Redirect(w, r, to, http.StatusMovedPermanently)
 
 			return
 		}
@@ -230,9 +235,9 @@ func (s *Server) browsePath(q string) string {
 
 // browseRedirect returns the browse page URL of a search page whose query
 // is the query of a browse page (/?q=h:dis is /house/dis), or "". It keeps
-// at= and card=, because the browse page shows them the same way: the
-// place in the results and the open card view. It drops the other
-// parameters.
+// at=, card= and lang=, because the browse page shows them the same way:
+// the place in the results, the open card view and the language. It drops
+// the other parameters.
 func (s *Server) browseRedirect(r *http.Request) string {
 	path := s.browsePath(queryOf(r))
 	if path == "" {
@@ -241,7 +246,7 @@ func (s *Server) browseRedirect(r *http.Request) string {
 
 	keep := url.Values{}
 
-	for _, k := range []string{"at", "card"} {
+	for _, k := range []string{"at", "card", "lang"} {
 		if v := r.URL.Query().Get(k); v != "" {
 			keep.Set(k, v)
 		}

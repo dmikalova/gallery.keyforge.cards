@@ -54,3 +54,10 @@ A fixed page of the results of one term: `/house/dis`, `/set/grimreminders`,
 `/type/creature`, `/rarity/rare`. It has its own title, h1, and canonical
 link, and the sitemap lists it. The slug is the value in lowercase letters and
 digits. Another spelling (`/set/gr`, `/house/Dis`) redirects to it with 301.
+
+**Language**:
+The language of the card data on a page. The reader picks it in the Language
+dialog, and the `kf-lang` cookie keeps it for every keyforge.cards site.
+`?lang=de` names it in a URL. A field of a card without a translation shows
+the English value. The query stays English: the field names and the values
+of the filters do not change.

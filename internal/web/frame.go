@@ -39,6 +39,8 @@ func frame(title, description string, v PageView, live bool) layout.Page {
 		p.Path = cmp.Or(v.Path, "/")
 	}
 
+	v.Lang.localize(&p)
+
 	p.Head = jsonLD()
 
 	switch {

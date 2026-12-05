@@ -10,6 +10,7 @@ import (
 	"github.com/dmikalova/keyforge-data/card"
 	"github.com/starfederation/datastar-go/datastar"
 
+	"github.com/dmikalova/keyforge-gallery/internal/locale"
 	"github.com/dmikalova/keyforge-gallery/internal/search"
 	"github.com/dmikalova/keyforge-gallery/internal/web"
 )
@@ -76,16 +77,17 @@ func (s *Server) live(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	_, t := s.language(w, r)
 	op := r.URL.Query().Get("op")
 	b := s.apply(op, r, sig)
 	e := s.src.Engine()
 	q := b.q
 
-	res, err := e.Search(q)
+	res, err := e.SearchPrefer(q, prefer(t))
 	if errors.Is(err, search.ErrNoSeed) {
 		b = barState{q: canonical(e, search.WithSeed(q, s.seed()))}
 		q = b.q
-		res, err = e.Search(q)
+		res, err = e.SearchPrefer(q, prefer(t))
 	}
 
 	sse := datastar.NewSSE(w, r)
@@ -106,7 +108,7 @@ func (s *Server) live(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !send("the error line", sse.PatchElementTempl(web.QueryError(""))) ||
-		!send("the results", sse.PatchElementTempl(web.ResultsView(s.results(q, res, err, 0)))) {
+		!send("the results", sse.PatchElementTempl(web.ResultsView(s.results(q, res, err, 0, t)))) {
 		return
 	}
 
@@ -119,7 +121,7 @@ func (s *Server) live(w http.ResponseWriter, r *http.Request) {
 	// the new marks.
 	if c := e.Card(r.URL.Query().Get("card")); c != nil {
 		shown, _ := strconv.Atoi(r.URL.Query().Get("p"))
-		if !send("the card", sse.PatchElementTempl(web.Zoom(s.markedCard(c, shown, q)))) {
+		if !send("the card", sse.PatchElementTempl(web.Zoom(s.markedCard(c, shown, q, t)))) {
 			return
 		}
 	}
@@ -167,11 +169,13 @@ func (s *Server) cardView(w http.ResponseWriter, r *http.Request) {
 		sig   barSignals
 	)
 
+	_, t := s.language(w, r)
+
 	// The bar's query marks the values that it filters on.
 	_ = datastar.ReadSignals(r, &sig)
 
 	if r.URL.Query().Get("random") != "" {
-		res, err := e.Search(sig.Q)
+		res, err := e.SearchPrefer(sig.Q, prefer(t))
 		if err != nil || len(res.Items) == 0 {
 			res, err = e.Search("")
 		}
@@ -208,7 +212,7 @@ func (s *Server) cardView(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sse := datastar.NewSSE(w, r)
-	if err := sse.PatchElementTempl(view(s.markedCard(c, shown, sig.Q))); err != nil {
+	if err := sse.PatchElementTempl(view(s.markedCard(c, shown, sig.Q, t))); err != nil {
 		s.log.Warn("send the card", "error", err)
 
 		return
@@ -223,9 +227,10 @@ func (s *Server) cardView(w http.ResponseWriter, r *http.Request) {
 
 // markedCard returns the card view of a card with the values that the query
 // filters on marked.
-func (s *Server) markedCard(c *card.Card, shown int, q string) web.CardView {
+func (s *Server) markedCard(c *card.Card, shown int, q string, t locale.Text) web.CardView {
 	e := s.src.Engine()
 	cv := web.NewCardView(c, shown, e.Labels(), s.setNames, e.Card)
+	cv.Localize(c, t, e.Card)
 	cv.Mark(e.Filters(q))
 	cv.Packets = web.PacketNotes(e.CardPackets(c))
 	s.linkBrowsePages(&cv)
