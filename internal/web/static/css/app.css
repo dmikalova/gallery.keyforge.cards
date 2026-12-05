@@ -761,6 +761,18 @@ a.set-filter {
   padding-left: calc(0.25rem + 1px);
 }
 
+/* A Menagerie packet shows its description on a hover. */
+.zoom dd.packets .note[title] {
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.zoom dd.packets .likely {
+  color: var(--on-surface-variant);
+  font-size: 0.85em;
+}
+
 /* A set chip whose printing has its own card text. */
 .text-changed {
   display: inline-flex;

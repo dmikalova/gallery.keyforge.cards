@@ -4,9 +4,9 @@ go 1.27.4
 
 require (
 	github.com/a-h/templ v0.3.1118
-	github.com/dmikalova/keyforge-data v1.67.0
-	github.com/dmikalova/keyforge-ui v0.12.0
-	github.com/dmikalova/mklv-ui v0.24.1
+	github.com/dmikalova/keyforge-data v1.77.0
+	github.com/dmikalova/keyforge-ui v0.15.0
+	github.com/dmikalova/mklv-ui v0.25.0
 	github.com/dmikalova/project-standards v1.39.1
 	github.com/dop251/goja v0.0.0-20261125210501-5e92a7e24d0c
 	github.com/magefile/mage v1.17.2

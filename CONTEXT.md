@@ -42,6 +42,12 @@ values.
 The large view of one card. A click or tap opens it and closes it. The left
 and right arrow keys and a swipe go to the result before and after.
 
+**Menagerie packet**:
+A themed group of cards that the Menagerie set adds to a deck. The zoom view
+names the packets of a card: the packets where the card is a signature card,
+or is in 25% or more of the packet decks. A packet without a model is left
+out. A packet of a model with a low confidence is "likely".
+
 **Browse page**:
 A fixed page of the results of one term: `/house/dis`, `/set/grimreminders`,
 `/type/creature`, `/rarity/rare`. It has its own title, h1, and canonical

@@ -311,6 +311,8 @@ type CardView struct {
 	// Notes are short facts about how the card appears in decks (card.Note),
 	// for example "Always 3+ copies".
 	Notes []string
+	// Packets are the Menagerie packets that the card is a part of.
+	Packets []PacketNote
 	// Rarities are the distinct rarities of the printings, oldest first.
 	Rarities []Field
 	// Text is the card text, one line in each element, with the trigger
@@ -1184,4 +1186,26 @@ func houseIconKey(c *card.Card) string {
 	}
 
 	return search.ParentHouse(search.HouseOf(c))
+}
+
+// PacketNote is one Menagerie packet of a card view.
+type PacketNote struct {
+	Name        string
+	Description string
+	// Likely is true for a packet of a model with a low confidence.
+	Likely bool
+}
+
+// PacketNotes are the packet notes of the packets of a card.
+func PacketNotes(ps []card.Packet) []PacketNote {
+	out := make([]PacketNote, 0, len(ps))
+	for _, p := range ps {
+		out = append(out, PacketNote{
+			Name:        p.Name,
+			Description: p.Description,
+			Likely:      p.Confidence == search.PacketLow,
+		})
+	}
+
+	return out
 }

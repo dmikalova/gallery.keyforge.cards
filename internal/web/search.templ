@@ -161,6 +161,14 @@ templ zoomFacts(v CardView) {
 							}
 						</dd>
 					}
+					if len(v.Packets) > 0 {
+						<dt>{ plural(len(v.Packets), "Menagerie packet", "Menagerie packets") }</dt>
+						<dd class="notes packets">
+							for _, p := range v.Packets {
+								@packetNote(p)
+							}
+						</dd>
+					}
 					for _, p := range v.Sets {
 						if p.Artist.Term != "" {
 							<dt class="artist" data-print={ itoa(p.Index) } hidden?={ p.Index != v.Print }>Artist</dt>
@@ -178,6 +186,28 @@ templ zoomFacts(v CardView) {
 						}
 					}
 				</dl>
+}
+
+// packetNote is one Menagerie packet of the card. A hover shows the
+// description, and a screen reader reads it after the name. A packet of a
+// model with a low confidence is "likely".
+templ packetNote(p PacketNote) {
+	if p.Description != "" {
+		<span class="note" title={ p.Description }>
+			{ p.Name }
+			if p.Likely {
+				<span class="likely">(likely)</span>
+			}
+			<span class="mk-sr">: { p.Description }</span>
+		</span>
+	} else {
+		<span class="note">
+			{ p.Name }
+			if p.Likely {
+				<span class="likely">(likely)</span>
+			}
+		</span>
+	}
 }
 
 // zoomText is the card text and the flavor text of each printing. The

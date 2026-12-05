@@ -49,6 +49,7 @@ func PeekCard(c *card.Card, shown int, cv CardView) kfui.Card {
 		Traits: c.Traits,
 		Text:   c.Text,
 		Image:  cv.Current().Image,
+		Notes:  cv.Notes,
 	}
 
 	if !cv.House.Icon.Mask {

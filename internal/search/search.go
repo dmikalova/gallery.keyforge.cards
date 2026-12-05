@@ -64,6 +64,8 @@ type Engine struct {
 	artistAliases map[string][]string
 	// labels are the names of the data values for people.
 	labels Labels
+	// packets are the Menagerie packets of each card title (CardPackets).
+	packets map[string][]card.Packet
 	// flagTests are the "is:" flags in order, for the flag facet.
 	flagTests []query.Flag[*Entry]
 	// entryOf is the entry with all the printings of each card.
@@ -87,6 +89,8 @@ func New(ds *card.Dataset) (*Engine, error) {
 		artistAliases: aliasesByArtist(ds.ArtistAliases),
 		labels:        Labels(ds.Labels),
 	}
+
+	e.packets = cardPackets(ds.Packets)
 	for i, s := range setList {
 		e.setRank[s.Slug] = i
 	}

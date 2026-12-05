@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -84,6 +85,30 @@ func TestCardMetaStats(t *testing.T) {
 
 		if got := CardMeta(v, &c.card).Description; got != c.want {
 			t.Errorf("description = %q, want %q", got, c.want)
+		}
+	}
+}
+
+// TestPacketNotes checks the Menagerie packet row of the card view: the
+// name, the description on a hover and for a screen reader, and "likely".
+func TestPacketNotes(t *testing.T) {
+	v := CardView{Packets: PacketNotes([]card.Packet{
+		{Name: "Clocks", Description: "Clocks appear.", Confidence: "high"},
+		{Name: "Leader", Confidence: "low"},
+	})}
+
+	var b strings.Builder
+	if err := zoomFacts(v).Render(context.Background(), &b); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{
+		"<dt>Menagerie packets</dt>",
+		`<span class="note" title="Clocks appear.">Clocks <span class="mk-sr">: Clocks appear.</span></span>`,
+		`<span class="note">Leader <span class="likely">(likely)</span></span>`,
+	} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("no %s in %s", want, b.String())
 		}
 	}
 }
