@@ -1203,7 +1203,7 @@ func PacketNotes(ps []card.Packet) []PacketNote {
 		out = append(out, PacketNote{
 			Name:        p.Name,
 			Description: p.Description,
-			Likely:      p.Confidence == search.PacketLow,
+			Likely:      search.PacketLikely(p),
 		})
 	}
 

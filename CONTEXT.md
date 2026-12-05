@@ -46,7 +46,8 @@ and right arrow keys and a swipe go to the result before and after.
 A themed group of cards that the Menagerie set adds to a deck. The zoom view
 names the packets of a card: the packets where the card is a signature card,
 or is in 25% or more of the packet decks. A packet without a model is left
-out. A packet of a model with a low confidence is "likely".
+out. A packet of a model that is not sure (a low confidence, or a model of
+one card) is "likely".
 
 **Browse page**:
 A fixed page of the results of one term: `/house/dis`, `/set/grimreminders`,

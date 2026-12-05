@@ -45,3 +45,34 @@ func cardPackets(ps []card.Packet) map[string][]card.Packet {
 func (e *Engine) CardPackets(c *card.Card) []card.Packet {
 	return e.packets[c.Title]
 }
+
+// oneCardShare is the share of the packet decks of a feature that makes a
+// model of more than one card.
+const oneCardShare = 0.5
+
+// PacketLikely reports whether a packet model is not sure: a model with a
+// low confidence, or a model of one card. A model of one card has one
+// signature feature, a card title, and no other feature that half of the
+// packet decks have. Such a card can be a random pick of the deck, with the
+// cards that its deck rules pull in (Niffle Kong). keyforge-decks has the
+// same rule (cards.Likely).
+func PacketLikely(p card.Packet) bool {
+	if p.Confidence == PacketLow {
+		return true
+	}
+
+	signatures, common := 0, 0
+	plain := false
+
+	for _, c := range p.Cards {
+		switch {
+		case c.Signature:
+			signatures++
+			plain = c.Title != "" && c.Trait == "" && !c.Token
+		case c.In >= oneCardShare:
+			common++
+		}
+	}
+
+	return signatures == 1 && plain && common == 0
+}

@@ -105,7 +105,7 @@ func TestPacketNotes(t *testing.T) {
 	for _, want := range []string{
 		"<dt>Menagerie packets</dt>",
 		`<span class="note" title="Clocks appear.">Clocks <span class="mk-sr">: Clocks appear.</span></span>`,
-		`<span class="note">Leader <span class="likely">(likely)</span></span>`,
+		`<span class="note"><span class="likely">likely</span> Leader</span>`,
 	} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("no %s in %s", want, b.String())
