@@ -12,6 +12,9 @@ func TestCardPackets(t *testing.T) {
 			{ID: "clock-logos", Title: "Clock", House: "logos", Type: "artifact"},
 			{ID: "gear-logos", Title: "Gear", House: "logos", Type: "artifact"},
 			{ID: "cog-logos", Title: "Cog", House: "logos", Type: "artifact"},
+			{ID: "epic-poem-saurian", Title: "Epic Poem", House: "saurian", Type: "action"},
+			{ID: "decadence-saurian", Title: "Decadence", House: "saurian", Type: "action"},
+			{ID: "exile-saurian", Title: "Exile", House: "saurian", Type: "action"},
 		},
 		Packets: []card.Packet{
 			{
@@ -20,6 +23,12 @@ func TestCardPackets(t *testing.T) {
 					{Title: "Gear", In: 0.25},
 					{Title: "Cog", In: 0.24},
 					{Signature: true, In: 0.9},
+				},
+			},
+			{
+				Name: "Dino Piñata", Confidence: "high", Cards: []card.PacketCard{
+					{AnyOf: []string{"Epic Poem", "Decadence"}, Min: 1, Signature: true, In: 0.7},
+					{AnyOf: []string{"Epic Poem", "Decadence", "Exile"}, Min: 2, In: 0.1},
 				},
 			},
 			{
@@ -57,6 +66,18 @@ func TestCardPackets(t *testing.T) {
 
 	if got := names("Cog"); len(got) != 0 {
 		t.Errorf("Cog = %v", got)
+	}
+
+	// A list feature names each of its titles. A rare list feature names
+	// none.
+	for _, title := range []string{"Epic Poem", "Decadence"} {
+		if got := names(title); len(got) != 1 || got[0] != "Dino Piñata" {
+			t.Errorf("%s = %v", title, got)
+		}
+	}
+
+	if got := names("Exile"); len(got) != 0 {
+		t.Errorf("Exile = %v", got)
 	}
 
 	if got := names(""); len(got) != 0 {

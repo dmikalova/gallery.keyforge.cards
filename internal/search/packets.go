@@ -12,8 +12,9 @@ const (
 )
 
 // cardPackets maps each card title to the packets that it is a part of: a
-// signature card, or a card of at least packetShare of the packet decks.
-// It skips the packets without a model.
+// signature feature, or a feature of at least packetShare of the packet
+// decks. A card feature names its title, and a list feature names all its
+// titles (AnyOf). It skips the packets without a model.
 func cardPackets(ps []card.Packet) map[string][]card.Packet {
 	out := map[string][]card.Packet{}
 
@@ -25,18 +26,33 @@ func cardPackets(ps []card.Packet) map[string][]card.Packet {
 		seen := map[string]bool{}
 
 		for _, c := range p.Cards {
-			// A feature without a title, such as a trait count, names no
-			// card.
-			if c.Title == "" || seen[c.Title] || (!c.Signature && c.In < packetShare) {
+			if !c.Signature && c.In < packetShare {
 				continue
 			}
 
-			seen[c.Title] = true
-			out[c.Title] = append(out[c.Title], p)
+			for _, t := range featureTitles(c) {
+				if !seen[t] {
+					seen[t] = true
+					out[t] = append(out[t], p)
+				}
+			}
 		}
 	}
 
 	return out
+}
+
+// featureTitles returns the card titles of a packet feature. A feature
+// without a title, such as a trait count, names no card.
+func featureTitles(c card.PacketCard) []string {
+	switch {
+	case len(c.AnyOf) > 0:
+		return c.AnyOf
+	case c.Title == "":
+		return nil
+	}
+
+	return []string{c.Title}
 }
 
 // CardPackets returns the Menagerie packets that the card is a part of.
