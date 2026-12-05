@@ -936,7 +936,7 @@ func zoomFacts(v CardView) templ.Component {
 
 // packetNote is one Menagerie packet of the card. A hover shows the
 // description, and a screen reader reads it after the name. A packet of a
-// model that is not sure is "likely Leader" (search.PacketLikely).
+// model that is not sure is "likely Leader" (card.Packet.Likely).
 func packetNote(p PacketNote) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

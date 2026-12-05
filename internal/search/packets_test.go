@@ -29,7 +29,7 @@ func TestCardPackets(t *testing.T) {
 			},
 			{
 				Name:       "Leader",
-				Confidence: PacketLow,
+				Confidence: card.PacketLow,
 				Cards:      []card.PacketCard{{Title: "Clock", In: 0.9}},
 			},
 		},
@@ -61,31 +61,5 @@ func TestCardPackets(t *testing.T) {
 
 	if got := names(""); len(got) != 0 {
 		t.Errorf("a feature without a title = %v", got)
-	}
-}
-
-func TestPacketLikely(t *testing.T) {
-	one := card.Packet{Confidence: "high", Cards: []card.PacketCard{
-		{Title: "Niffle Kong", Signature: true, In: 1},
-		{Title: "Niffle Ape", In: 0.4},
-	}}
-	trait := card.Packet{Confidence: "high", Cards: []card.PacketCard{
-		{Trait: "niffle", Min: 3, Signature: true, In: 1},
-	}}
-	pulled := card.Packet{Confidence: "high", Cards: []card.PacketCard{
-		{Title: "Niffle Kong", Signature: true, In: 1},
-		{Title: "Niffle Queen", In: 0.6},
-	}}
-	low := card.Packet{Confidence: PacketLow, Cards: pulled.Cards}
-
-	for name, c := range map[string]struct {
-		p    card.Packet
-		want bool
-	}{
-		"one card": {one, true}, "low": {low, true}, "a trait": {trait, false}, "pulled": {pulled, false},
-	} {
-		if got := PacketLikely(c.p); got != c.want {
-			t.Errorf("%s: PacketLikely = %v, want %v", name, got, c.want)
-		}
 	}
 }

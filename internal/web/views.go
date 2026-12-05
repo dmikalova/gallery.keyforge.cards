@@ -1192,7 +1192,8 @@ func houseIconKey(c *card.Card) string {
 type PacketNote struct {
 	Name        string
 	Description string
-	// Likely is true for a packet of a model with a low confidence.
+	// Likely is true for a packet that the model is not sure of
+	// (card.Packet.Likely).
 	Likely bool
 }
 
@@ -1203,7 +1204,7 @@ func PacketNotes(ps []card.Packet) []PacketNote {
 		out = append(out, PacketNote{
 			Name:        p.Name,
 			Description: p.Description,
-			Likely:      search.PacketLikely(p),
+			Likely:      p.Likely(),
 		})
 	}
 
