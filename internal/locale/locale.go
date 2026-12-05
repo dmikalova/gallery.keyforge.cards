@@ -18,19 +18,6 @@ import (
 // English is the language of the dataset.
 const English = "en"
 
-// Tag returns the BCP 47 tag of a Master Vault language code: "zhhans"
-// becomes "zh-Hans". The other codes are the same.
-func Tag(mv string) string {
-	switch mv {
-	case "zhhans":
-		return "zh-Hans"
-	case "zhhant":
-		return "zh-Hant"
-	default:
-		return mv
-	}
-}
-
 // Catalog is the set of the loaded languages. The zero Catalog has
 // English only.
 type Catalog struct {
@@ -47,7 +34,7 @@ func New(files []*card.Localized) *Catalog {
 			continue
 		}
 
-		c.byTag[Tag(f.Locale)] = f
+		c.byTag[card.LocaleTag(f.Locale)] = f
 	}
 
 	c.langs = []lang.Language{{Code: English}}
@@ -101,13 +88,14 @@ func (c *Catalog) Text(tag string) Text {
 		return Text{}
 	}
 
-	return Text{tag: tag, cards: f.Printings}
+	return Text{tag: tag, l: f}
 }
 
-// Text is the translation of the cards in one language.
+// Text is the translation of the cards in one language. The zero Text is
+// English. keyforge-data gives the rule of each field (card.Localized).
 type Text struct {
-	tag   string
-	cards map[string]map[string]card.Localization
+	tag string
+	l   *card.Localized
 }
 
 // Tag returns the language tag, or "en" for the zero Text.
@@ -120,78 +108,29 @@ func (t Text) Tag() string {
 }
 
 // English reports whether the text is the English text.
-func (t Text) English() bool { return t.cards == nil }
-
-// any returns the first non-empty value of a field in the translations of
-// the card's printings, newest first.
-func (t Text) any(c *card.Card, field func(card.Localization) bool) (card.Localization, bool) {
-	m := t.cards[c.ID]
-	if m == nil {
-		return card.Localization{}, false
-	}
-
-	for _, p := range slices.Backward(c.Printings) {
-		if l, ok := m[p.Key()]; ok && field(l) {
-			return l, true
-		}
-	}
-
-	return card.Localization{}, false
-}
+func (t Text) English() bool { return t.l == nil }
 
 // Title returns the title of a card in the language, or the English title.
-func (t Text) Title(c *card.Card) string {
-	if l, ok := t.any(c, func(l card.Localization) bool { return l.Title != "" }); ok {
-		return l.Title
-	}
+func (t Text) Title(c *card.Card) string { return t.l.Title(c) }
 
-	return c.Title
-}
-
-// Printing returns the translation of one printing of a card. Each field
-// that the printing has no translation of takes the translation of another
-// printing of the card: the title, the traits and the text. The flavor
-// text and the image belong to the printing. An empty field means the
-// English value.
+// Printing returns the translation of the printing i of a card
+// (card.Localized.Printing). An empty field means the English value.
 func (t Text) Printing(c *card.Card, i int) card.Localization {
-	if t.cards == nil || i < 0 || i >= len(c.Printings) {
+	if i < 0 || i >= len(c.Printings) {
 		return card.Localization{}
 	}
 
-	out := t.cards[c.ID][c.Printings[i].Key()]
-
-	if out.Title == "" {
-		if l, ok := t.any(c, func(l card.Localization) bool { return l.Title != "" }); ok {
-			out.Title = l.Title
-		}
-	}
-
-	if len(out.Traits) == 0 {
-		if l, ok := t.any(c, func(l card.Localization) bool { return len(l.Traits) > 0 }); ok {
-			out.Traits = l.Traits
-		}
-	}
-
-	// A printing with its own English text (card.Printing.Text) keeps it
-	// when it has no translation: the text of another printing is another
-	// text.
-	if out.Text == "" && c.Printings[i].Text == "" {
-		if l, ok := t.any(c, func(l card.Localization) bool { return l.Text != "" }); ok {
-			out.Text = l.Text
-		}
-	}
-
-	return out
+	return t.l.Printing(c, &c.Printings[i])
 }
 
 // HasImage reports whether a printing of a card has an image in the
 // language.
 func (t Text) HasImage(c *card.Card, p *card.Printing) bool {
-	if t.cards == nil || p == nil {
+	if t.l == nil || p == nil {
 		return false
 	}
 
-	return t.cards[c.ID][p.Key()].Image != ""
+	return t.l.Printings[c.ID][p.Key()].Image != ""
 }
 
 // Local returns the titles and the texts of the cards in every loaded
