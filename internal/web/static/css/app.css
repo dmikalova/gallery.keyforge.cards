@@ -852,17 +852,19 @@ mark.diff {
 }
 
 /* The power and the armor of a creature, as on the card frame: a white
-   number on the red eight-point badge or on the grey shield. */
+   number on the red eight-point badge or on the grey shield. The number is
+   in Bombardier, the font of the numbers on the card (keyforge-ui). */
 .badge {
   display: inline-grid;
   place-items: center;
-  width: 1.9em;
-  height: 1.9em;
+  width: 1.8em;
+  height: 1.8em;
   margin: -0.25em 0;
   background: center / contain no-repeat;
   color: #fff;
-  font-weight: 800;
-  font-size: 0.95em;
+  font-family: var(--kf-font-stat);
+  font-weight: 400;
+  font-size: 1em;
   line-height: 1;
   text-shadow:
     0 0 2px rgb(0 0 0 / 80%),
@@ -948,4 +950,12 @@ select:focus {
 
 .mk-help-content .syntax table {
   font-size: 0.9rem;
+}
+
+/* The type and the traits are in Ropa Sans, the font of the type line of
+   the printed cards (keyforge-ui). The font is narrow, so it is a bit
+   larger than the text around it. */
+.zoom dd.card-font {
+  font-family: var(--kf-font-card);
+  font-size: 1.08em;
 }

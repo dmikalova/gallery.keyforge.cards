@@ -137,7 +137,7 @@ templ zoomDialog(v CardView, id string, h1 bool) {
 templ zoomFacts(v CardView) {
 				<dl>
 					@filterRow("House", []Field{v.House})
-					@filterRow("Type", []Field{v.Type})
+					@cardRow("Type", []Field{v.Type})
 					for i, r := range v.Rarities {
 						if i == 0 {
 							@filterRow(plural(len(v.Rarities), "Rarity", "Rarities"), []Field{r})
@@ -145,7 +145,7 @@ templ zoomFacts(v CardView) {
 							@filterRow("", []Field{r})
 						}
 					}
-					@filterRow("Traits", v.Traits)
+					@cardRow("Traits", v.Traits)
 					for _, f := range v.Stats {
 						@filterRow(f.Label, []Field{f})
 					}
@@ -328,9 +328,20 @@ templ textParts(parts []TextPart) {
 
 // filterRow is a card view row of values. Each value is a filter button.
 templ filterRow(label string, fs []Field) {
+	@fieldRow(label, fs, false)
+}
+
+// cardRow is a filterRow in the font of the type line of the printed cards,
+// Ropa Sans: the type and the traits.
+templ cardRow(label string, fs []Field) {
+	@fieldRow(label, fs, true)
+}
+
+// fieldRow is a card view row of values. card shows the values in Ropa Sans.
+templ fieldRow(label string, fs []Field, card bool) {
 	if len(fs) > 0 && fs[0].Value != "" {
 		<dt>{ label }</dt>
-		<dd class="filters">
+		<dd class={ "filters", templ.KV("card-font", card) }>
 			for i, f := range fs {
 				if i > 0 {
 					<span class="sep" aria-hidden="true">·</span>
